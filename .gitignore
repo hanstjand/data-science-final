@@ -1,0 +1,16 @@
+# Proprietary raw POS exports - must never be uploaded (data privacy policy)
+Salon_/
+*.csv
+!artifacts/*.csv
+
+# Client-level processed data (contains customer codes) - keep local
+data/
+
+# Environment / tooling
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+
+# Course brief (not part of the submission)
+fp.docx

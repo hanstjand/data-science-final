@@ -1,0 +1,19 @@
+Direction,If the client had,Recommend,Train visits,Train lift,Test treatment visits,Test rule visits,Test lift,Status
+Service -> Retail,SKIN TAG REMOVAL,Biovegetal Relaxing Mask (75g),4,177.07,18.0,6.0,15.71,Valid (Test lift > 1.2)
+Service -> Retail,Picojoie Laser Anti Blue Light Therapy,Alpine Refreshing Toner (200ml),4,18.71,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Retail,Picojoie Laser Anti Blue Light Therapy,Doctor Oxygen - Extraordinary Skin Repair Concentrate (30ml),5,10.63,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Retail,I-Oxypico,Smart Tone - Color Control Correction Cream SPF30 (50ml),5,6.42,29.0,0.0,0.0,Not confirmed
+Service -> Retail,Classic Vitamin Hydration Facial Treatment with Machine,Super Oxygen - Skin Fitness Mask (50g),5,3.51,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Retail,Picojoie Laser,Super Oxygen - Skin Fitness Mask (50g),12,2.96,13.0,0.0,0.0,Not confirmed
+Service -> Retail,Picojoie Laser,Smooth Balancing Tonic (200ml),5,2.78,13.0,1.0,5.08,Valid (Test lift > 1.2)
+Service -> Retail,CLASSIC WELLNESS FACIAL,Super Oxygen - Skin Fitness Mask (50g),4,1.42,87.0,1.0,0.54,Not confirmed
+Service -> Service,MEDI AESTHETIC ( TARGETED BODY SLIMMING),MEDI AESTHETIC ( SNOW WHITE),4,619.75,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Service,MEDI AESTHETIC ( SNOW WHITE),MEDI AESTHETIC ( TARGETED BODY SLIMMING),4,619.75,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Service,Essential Post Care Treatment with machine,OXY - PICO,8,152.55,2.0,2.0,110.0,Valid (Test lift > 1.2)
+Service -> Service,OXY - PICO,Essential Post Care Treatment with machine,8,152.55,3.0,2.0,110.0,Valid (Test lift > 1.2)
+Service -> Service,HIFU + Picojoie Laser,EMPulseX (EMS),17,137.72,1.0,0.0,0.0,Not confirmed
+Service -> Service,CLASSIC WELLNESS FACIAL + HIFU + Picojoie Laser,EMPulseX (EMS),17,137.72,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Service,CLASSIC WELLNESS FACIAL + Picojoie Laser,EMPulseX (EMS),17,130.07,6.0,0.0,0.0,Not confirmed
+Service -> Service,CLASSIC WELLNESS FACIAL + HIFU,EMPulseX (EMS),17,101.79,2.0,0.0,0.0,Not confirmed
+Service -> Service,TCM ELECTRO BALANCE HORMONES,TCM ELECTRO MILD PAIN RELIEF,8,76.28,0.0,0.0,,Not testable (treatment not sold in Test)
+Service -> Service,TCM ELECTRO MILD PAIN RELIEF,TCM ELECTRO BALANCE HORMONES,8,76.28,0.0,0.0,,Not testable (treatment not sold in Test)
