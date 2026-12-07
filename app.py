@@ -1,11 +1,6 @@
-"""Front-Desk Checkout Assistant.
+"""Suggest retail products for completed treatments.
 
-Streamlit app for salon receptionists: select the treatment(s) a client just completed
-(and optionally the client's persona) to get data-backed retail recommendations,
-association strength metrics and a ready-to-use talking point.
-
-Run with:  streamlit run app.py
-Requires the artifacts produced by the Phase 2 and Phase 3 notebooks (folder `artifacts/`).
+Run with `streamlit run app.py` after generating the notebook artifacts.
 """
 import re
 from pathlib import Path
@@ -16,7 +11,7 @@ import streamlit as st
 ART_DIR = Path(__file__).parent / "artifacts"
 NO_PERSONA = "Not sure / skip"
 
-# Benefit of each treatment category, used in the talking point
+# These descriptions are combined into the receptionist's talking point.
 TREATMENT_BENEFIT = {
     "Machine/Luxe Therapies": "has stimulated skin renewal, so the skin now needs extra repair and protection",
     "Classic Facials": "has deep-cleansed and hydrated the skin",
@@ -25,7 +20,7 @@ TREATMENT_BENEFIT = {
     "Other Services": "has refreshed the skin",
 }
 
-# Benefit of a product, matched on keywords in the product name (first match wins)
+# Use the first matching product keyword.
 PRODUCT_BENEFIT = [
     (r"SPF|SUN", "shields freshly treated skin from UV and pigmentation"),
     (r"MASK", "gives a weekly at-home boost of hydration and calm"),
@@ -41,11 +36,17 @@ ACRONYMS = {"HIFU", "TCM", "EMS", "DPL", "PDT", "CO2", "SPF", "SHR", "SHRS", "BB
 
 
 def pretty(name: str) -> str:
-    """Turn ALL-CAPS POS names into readable title case while keeping known acronyms."""
+    """Make POS names readable while keeping acronyms and product codes."""
     words = []
     for word in name.split():
         core = word.strip("()+-,")
-        if core in ACRONYMS or not word.isupper() or len(core) <= 2 or any(ch.isdigit() for ch in core):
+        keep_word = (
+            core in ACRONYMS
+            or not word.isupper()
+            or len(core) <= 2
+            or any(ch.isdigit() for ch in core)
+        )
+        if keep_word:
             words.append(word)
         else:
             words.append(word.capitalize())
@@ -54,44 +55,59 @@ def pretty(name: str) -> str:
 
 @st.cache_data
 def load_artifacts():
-    """Load the rule, persona and validation tables produced by the notebooks."""
+    """Read the notebook outputs used by the app."""
     rules = pd.read_csv(ART_DIR / "service_retail_rules.csv")
     rules["Antecedent_List"] = rules["Antecedents"].str.split(" || ", regex=False)
     catalog = pd.read_csv(ART_DIR / "service_catalog.csv")
-    personas = pd.read_csv(ART_DIR / "persona_profiles.csv", index_col="Persona").sort_values("Clients", ascending=False)
+    personas = pd.read_csv(ART_DIR / "persona_profiles.csv", index_col="Persona")
+    personas = personas.sort_values("Clients", ascending=False)
     affinity = pd.read_csv(ART_DIR / "persona_product_affinity.csv")
     validation = pd.read_csv(ART_DIR / "temporal_validation.csv")
-    # Map 'A || B' rule keys to the validation status computed in Phase 3
-    validation["Key"] = validation["If the client had"].str.replace(" + ", " || ", regex=False) + " -> " + validation["Recommend"]
-    rules["Validation"] = (rules["Antecedents"] + " -> " + rules["Consequent"]).map(validation.set_index("Key")["Status"])
+    # Both files need the same separator before their rule keys can be matched.
+    validation_services = validation["If the client had"].str.replace(" + ", " || ", regex=False)
+    validation["Key"] = validation_services + " -> " + validation["Recommend"]
+    validation_status = validation.set_index("Key")["Status"]
+    rule_keys = rules["Antecedents"] + " -> " + rules["Consequent"]
+    rules["Validation"] = rule_keys.map(validation_status)
     return rules, catalog, personas, affinity
 
 
-def recommend(selected: list, rules: pd.DataFrame, persona: str, affinity: pd.DataFrame, top_n: int) -> pd.DataFrame:
-    """Rules whose treatments were all completed in this visit, best rule per product, ranked by Lift then Confidence."""
+def recommend(
+    selected: list, rules: pd.DataFrame, persona: str, affinity: pd.DataFrame, top_n: int
+) -> pd.DataFrame:
+    """Match completed treatments and keep the highest-ranked rule per product."""
     chosen = set(selected)
-    matched = rules[rules["Antecedent_List"].apply(lambda ante: set(ante) <= chosen)]
-    matched = (matched.sort_values(["Lift", "Confidence", "Antecedent_Count"], ascending=False)
-               .drop_duplicates("Consequent"))
+    matches = rules["Antecedent_List"].apply(lambda services: set(services) <= chosen)
+    matched = rules[matches].sort_values(
+        ["Lift", "Confidence", "Antecedent_Count"], ascending=False
+    )
+    matched = matched.drop_duplicates("Consequent")
     if persona != NO_PERSONA:
-        persona_index = affinity[affinity["Persona"] == persona].set_index("Product")["Persona_Index"]
+        persona_affinity = affinity[affinity["Persona"] == persona]
+        persona_index = persona_affinity.set_index("Product")["Persona_Index"]
         matched = matched.assign(Persona_Index=matched["Consequent"].map(persona_index))
     return matched.head(top_n)
 
 
 def talking_point(rule: pd.Series, persona: str, personas: pd.DataFrame) -> str:
-    """1-2 sentence sales prompt linking the treatment benefit, the product benefit and the persona."""
+    """Combine treatment, product and persona descriptions into a short prompt."""
     service = " and ".join(pretty(s) for s in rule["Antecedent_List"])
     treatment_part = TREATMENT_BENEFIT.get(rule["Antecedent_Category"], TREATMENT_BENEFIT["Other Services"])
-    product_part = next((benefit for pattern, benefit in PRODUCT_BENEFIT if re.search(pattern, rule["Consequent"].upper())),
-                        "helps maintain today's results at home")
-    hook = (personas.loc[persona, "Talking_Hook"] if persona != NO_PERSONA
-            else "It is the easiest way to keep today's results going at home.")
+    product_part = "helps maintain today's results at home"
+    for pattern, benefit in PRODUCT_BENEFIT:
+        if re.search(pattern, rule["Consequent"].upper()):
+            product_part = benefit
+            break
+
+    if persona == NO_PERSONA:
+        hook = "It is the easiest way to keep today's results going at home."
+    else:
+        hook = personas.loc[persona, "Talking_Hook"]
     return f"Today's {service} {treatment_part}, and the {pretty(rule['Consequent'])} {product_part}. {hook}"
 
 
 def strength_label(lift: float) -> str:
-    """Plain-language strength badge from the Lift value."""
+    """Choose a strength badge from the lift value."""
     if lift >= 3:
         return "🟢 Strong pairing"
     if lift >= 1.5:
@@ -100,7 +116,7 @@ def strength_label(lift: float) -> str:
 
 
 def persona_fit_text(index) -> str:
-    """Translate the persona-product index into a short note."""
+    """Explain how often this persona buys the product."""
     if pd.isna(index):
         return "No purchase history for this product in this persona yet: introduce it as something new."
     if index >= 1.2:
@@ -110,19 +126,20 @@ def persona_fit_text(index) -> str:
     return f"Below-average fit ({index:.1f}x): keep the pitch light or suggest a trial size."
 
 
-# ---------------------------------------------------------------- page
+# Page setup
 st.set_page_config(page_title="Checkout Assistant", page_icon="💆", layout="wide")
 rules, catalog, personas, affinity = load_artifacts()
 
-# Optional pre-selection through the URL, e.g. ?service=Picojoie%20Laser&persona=Classic%20Facial%20Clients
-default_services = [s for s in st.query_params.get_all("service") if s in set(catalog["Service"])]
+# Allow demo links to preselect a treatment and persona.
+available_services = set(catalog["Service"])
+default_services = [s for s in st.query_params.get_all("service") if s in available_services]
 default_persona = st.query_params.get("persona", NO_PERSONA)
 
 st.title("💆 Front-Desk Checkout Assistant")
 st.caption("Select the treatment(s) the client just completed to see which take-home product to recommend, "
            "how strong the evidence is, and what to say.")
 
-# Sidebar inputs: completed services + optional persona
+# Checkout inputs
 with st.sidebar:
     st.header("1. Completed treatment(s)")
     service_options = catalog.sort_values(["Has_Retail_Rule", "Visits"], ascending=False)["Service"].tolist()
@@ -136,14 +153,16 @@ with st.sidebar:
 
     st.header("2. Client persona (optional)")
     persona_options = [NO_PERSONA] + personas.index.tolist()
-    persona = st.selectbox("Behavioral persona", persona_options,
-                           index=persona_options.index(default_persona) if default_persona in persona_options else 0)
+    persona_index = 0
+    if default_persona in persona_options:
+        persona_index = persona_options.index(default_persona)
+    persona = st.selectbox("Behavioral persona", persona_options, index=persona_index)
     if persona != NO_PERSONA:
         st.info(personas.loc[persona, "Strategy"])
 
     top_n = st.slider("Max. recommendations", 1, 5, 3)
 
-# Main panel: recommendations
+# Recommendations
 if not selected_services:
     st.info("👈 Start by selecting the treatment(s) the client just completed.")
 else:
@@ -157,17 +176,19 @@ else:
             with st.container(border=True):
                 head, price = st.columns([4, 1])
                 head.markdown(f"### {rank}. {pretty(rule['Consequent'])}")
-                head.caption(f"{strength_label(rule['Lift'])} · after {' + '.join(pretty(s) for s in rule['Antecedent_List'])}"
-                             + (" · ✅ confirmed on recent data" if rule["Validation"] == "Valid (Test lift > 1.2)" else ""))
+                treatment_names = " + ".join(pretty(s) for s in rule["Antecedent_List"])
+                pairing_label = f"{strength_label(rule['Lift'])} · after {treatment_names}"
+                if rule["Validation"] == "Valid (Test lift > 1.2)":
+                    pairing_label += " · ✅ confirmed on recent data"
+                head.caption(pairing_label)
                 price.metric("Unit price", f"RM {rule['List_Price']:,.2f}")
 
-                # Association strength metrics with plain-language help
-                m1, m2, m3 = st.columns(3)
-                m1.metric("Lift", f"{rule['Lift']:.1f}x",
+                lift_column, confidence_column, zhang_column = st.columns(3)
+                lift_column.metric("Lift", f"{rule['Lift']:.1f}x",
                           help="How many times more often clients with this treatment buy the product, compared with an average treatment client.")
-                m2.metric("Confidence", f"{rule['Confidence']:.1%}",
+                confidence_column.metric("Confidence", f"{rule['Confidence']:.1%}",
                           help="Share of visits with this treatment that already included the product.")
-                m3.metric("Zhang's metric", f"{rule['Zhang']:.2f}",
+                zhang_column.metric("Zhang's metric", f"{rule['Zhang']:.2f}",
                           help="From -1 to +1. Close to +1 means the treatment itself drives the purchase, not just the product's popularity.")
                 st.markdown(
                     f"- Clients who had this treatment are **{rule['Lift']:.1f}x more likely** to take this product home than an average treatment client.\n"
