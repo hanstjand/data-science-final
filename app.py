@@ -9,8 +9,11 @@ Recommendations come from three levels of evidence, used in this order:
 3. Persona favourites: products the chosen persona already buys, shown only when no rule
    matches and clearly labelled as having no proven pairing.
 Within each level, a chosen persona re-ranks the products by how often that persona buys them.
+Products mostly sold inside a treatment package are listed after every other pairing: they are part of
+an existing bundle, not a new cross-sell.
 A pairing is marked as confirmed only if it held on the most recent 20% of dates (Lift > 1.2) and
-passed a one-sided Fisher exact test (p < 0.05). Price-sensitive personas are steered to trial sizes.
+passed a one-sided Fisher exact test after Benjamini-Hochberg correction (q < 0.05).
+Price-sensitive personas are steered to trial sizes.
 """
 import re
 from pathlib import Path
@@ -79,10 +82,10 @@ def pretty(name: str) -> str:
 
 
 def attach_validation(rules: pd.DataFrame, validation: pd.DataFrame, ante_col: str) -> pd.DataFrame:
-    """Look up each rule's temporal-validation status and test p-value (rules not tested get NaN)."""
+    """Look up each rule's temporal-validation status and adjusted test p-value (rules not tested get NaN)."""
     keys = validation[ante_col].str.replace(" + ", " || ", regex=False) + " -> " + validation["Recommend"]
-    lookup = (validation.assign(Key=keys).drop_duplicates("Key").set_index("Key")[["Status", "Test p-value"]]
-              .rename(columns={"Status": "Validation", "Test p-value": "Test_P"}))
+    lookup = (validation.assign(Key=keys).drop_duplicates("Key").set_index("Key")[["Status", "Test q-value"]]
+              .rename(columns={"Status": "Validation", "Test q-value": "Test_Q"}))
     found = lookup.reindex(rules["Antecedents"] + " -> " + rules["Consequent"])
     return found.set_axis(rules.index)
 
@@ -117,23 +120,15 @@ def persona_fit(products: pd.Series, persona: str, affinity: pd.DataFrame) -> pd
     return products.map(index)
 
 
-def rank_with_persona(df: pd.DataFrame, persona: str, affinity: pd.DataFrame,
-                      packages_last: bool = False) -> pd.DataFrame:
-    """Rank by Lift, adjusted for how often the persona buys each product.
-
-    With packages_last, products mostly sold inside a treatment package go to the bottom:
-    at category level they usually reflect one specific package, not the whole category.
-    """
+def rank_with_persona(df: pd.DataFrame, persona: str, affinity: pd.DataFrame) -> pd.DataFrame:
+    """Rank by Lift, adjusted for how often the persona buys each product."""
     df = df.assign(Persona_Index=persona_fit(df["Consequent"], persona, affinity))
     if persona == NO_PERSONA:
         multiplier = 1.0
     else:
         multiplier = df["Persona_Index"].clip(FIT_MIN, FIT_MAX).fillna(FIT_NO_HISTORY)
-    df = df.assign(Score=df["Lift"] * multiplier,
-                   Package_Item=(df["Bundle_Share"] >= 0.5) if packages_last else False)
-    return (df.sort_values(["Package_Item", "Score", "Confidence", "Antecedent_Count"],
-                           ascending=[True, False, False, False])
-            .drop(columns="Package_Item"))
+    df = df.assign(Score=df["Lift"] * multiplier)
+    return df.sort_values(["Score", "Confidence", "Antecedent_Count"], ascending=[False, False, False])
 
 
 def recommend(selected: list, persona: str, top_n: int, data) -> pd.DataFrame:
@@ -146,11 +141,15 @@ def recommend(selected: list, persona: str, top_n: int, data) -> pd.DataFrame:
     treatment = rules[rules["Antecedent_List"].apply(lambda s: set(s) <= chosen)]
     levels.append(rank_with_persona(treatment, persona, affinity).assign(Source="treatment"))
     category = cat_rules[cat_rules["Antecedent_List"].apply(lambda s: set(s) <= categories)]
-    levels.append(rank_with_persona(category, persona, affinity, packages_last=True).assign(Source="category"))
-    recs = pd.concat(levels).drop_duplicates("Consequent")
+    levels.append(rank_with_persona(category, persona, affinity).assign(Source="category"))
+    recs = pd.concat(levels)
+    # Package components already reach the client through an existing bundle, so their high Lift does not
+    # make them a new cross-sell: list them after every other pairing, keeping the order within each group.
+    recs = (recs.sort_values("Bundle_Share", key=lambda share: share >= 0.5, kind="stable")
+            .drop_duplicates("Consequent"))
 
     # A treatment pairing can be thin on its own but confirmed for the treatment's whole category.
-    confirmed = category[(category["Validation"] == VALID) & (category["Test_P"] < ALPHA)]
+    confirmed = category[(category["Validation"] == VALID) & (category["Test_Q"] < ALPHA)]
     recs["Category_Confirmed"] = recs["Consequent"].map(
         confirmed.drop_duplicates("Consequent").set_index("Consequent")["Antecedents"])
 
@@ -226,17 +225,21 @@ def persona_fit_text(index) -> str:
 
 def source_caption(rec: pd.Series, selected: list, catalog: pd.DataFrame, persona: str) -> str:
     """One line explaining where the recommendation comes from."""
+    if rec["Source"] in ("treatment", "category"):
+        # A package component's high Lift reflects the existing bundle, so it gets no strength badge.
+        package = rec["Bundle_Share"] >= 0.5
+        strength = "📦 Package item, not a new cross-sell" if package else strength_label(rec["Lift"])
     if rec["Source"] == "treatment":
         basis = " + ".join(pretty(s) for s in rec["Antecedent_List"])
-        text = f"{strength_label(rec['Lift'])} · {SOURCE_LABEL['treatment']} after {basis}"
+        text = f"{strength} · {SOURCE_LABEL['treatment']} after {basis}"
     elif rec["Source"] == "category":
         basis = " + ".join(rec["Antecedent_List"])
-        text = f"{strength_label(rec['Lift'])} · {SOURCE_LABEL['category']}: after any {basis} treatment"
+        text = f"{strength} · {SOURCE_LABEL['category']}: after any {basis} treatment"
     elif rec["Source"] == "persona":
         return f"⚪ {SOURCE_LABEL['persona']}: bought by {int(rec['Buyers'])} clients with this persona"
     else:
         return f"⚪ {SOURCE_LABEL['popular']}: bought by {int(rec['Buyers'])} clients"
-    if rec.get("Validation") == VALID and rec.get("Test_P", np.nan) < ALPHA:
+    if rec.get("Validation") == VALID and rec.get("Test_Q", np.nan) < ALPHA:
         text += " · ✅ confirmed on recent data"
     elif rec["Source"] == "treatment" and pd.notna(rec.get("Category_Confirmed")):
         text += f" · ✅ confirmed on recent data for all {rec['Category_Confirmed']} treatments"
@@ -376,8 +379,11 @@ with st.expander("ℹ️ How to read these numbers"):
         "- **Treatment pairing** (★): mined for this exact treatment (at least 5 supporting visits). "
         "**Category pairing** (☆): mined for all treatments in the same category (at least 9 supporting visits). "
         "**✅ confirmed on recent data**: the pairing was found in older visits, still held (Lift > 1.2) in the most recent "
-        "20% of dates, and passed a Fisher exact test (p < 0.05), so it is unlikely to be chance. "
+        "20% of dates, and passed a Fisher exact test corrected for the number of pairings tested (q < 0.05). "
+        "It rests on a handful of recent sales, so it is the best evidence we have, not a guarantee. "
         "*Held on recent data* means the Lift held but on too few visits to rule out chance.\n"
+        "- **📦 Package item**: usually sold inside a treatment package, so it is listed after the other pairings. "
+        "Check whether the client already received it.\n"
         "- **💡 Trial size**: when the catalogue has a smaller size (e.g. 30ml next to 200ml), it is suggested first for "
         "price-sensitive personas (package regulars, discount-driven and redemption-only clients).\n"
         "- **Persona favourite / best-seller**: shown only when no pairing exists. These products are popular, "

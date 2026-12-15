@@ -1,7 +1,6 @@
-Category,Recommend,Train visits,Train lift,Test category visits,Test rule visits,Test lift,Test p-value,Status
-Machine/Luxe Therapies,Smart Tone - Color Control Correction Cream SPF30 (50ml),9,2.16,143.0,6.0,2.31,0.0062,Valid (Test lift > 1.2)
-Machine/Luxe Therapies,Doctor Oxygen - Extraordinary Skin Repair Concentrate (30ml),16,2.09,143.0,8.0,1.85,0.0197,Valid (Test lift > 1.2)
-Classic Facials,Anti-Fatigue Eye Contour Gel (15g),8,2.07,203.0,4.0,1.3,0.3622,Valid (Test lift > 1.2)
-Machine/Luxe Therapies,Smooth Balancing Tonic (200ml),10,1.8,143.0,5.0,2.31,0.0147,Valid (Test lift > 1.2)
-Machine/Luxe Therapies,Super Oxygen - Skin Fitness Mask (50g),21,1.68,143.0,4.0,1.32,0.3555,Valid (Test lift > 1.2)
-Classic Facials,Super Oxygen - Skin Fitness Mask (50g),16,1.61,203.0,6.0,1.39,0.1765,Valid (Test lift > 1.2)
+Category,Recommend,Train visits,Train lift,Test category visits,Test rule visits,Test rule clients,Test lift,Test p-value,Test q-value,Client-level p-value,Status
+Machine/Luxe Therapies,Smart Tone - Color Control Correction Cream SPF30 (50ml),10,2.22,141.0,6.0,6.0,2.33,0.0059,0.0297,0.0134,Valid (Test lift > 1.2)
+Machine/Luxe Therapies,Doctor Oxygen - Extraordinary Skin Repair Concentrate (30ml),16,2.1,141.0,8.0,8.0,1.86,0.0186,0.031,0.016,Valid (Test lift > 1.2)
+Machine/Luxe Therapies,Smooth Balancing Tonic (200ml),11,1.87,141.0,5.0,5.0,2.33,0.0141,0.031,0.0279,Valid (Test lift > 1.2)
+Machine/Luxe Therapies,Super Oxygen - Skin Fitness Mask (50g),21,1.69,141.0,4.0,4.0,1.33,0.3482,0.3482,0.329,Valid (Test lift > 1.2)
+Classic Facials,Super Oxygen - Skin Fitness Mask (50g),16,1.57,203.0,6.0,6.0,1.38,0.1818,0.2273,0.1011,Valid (Test lift > 1.2)

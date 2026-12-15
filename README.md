@@ -6,10 +6,10 @@ Data Science semester project: POS data cleaning, FP-Growth association rules, R
 
 | Path | Content |
 |---|---|
-| `01_phase1_cleaning_eda.ipynb` | Phase 1: artifact removal, key normalization & join (retail product list, service list cross-check), FOC/package handling, sessionized baskets, EDA, baseline attachment rate |
+| `01_phase1_cleaning_eda.ipynb` | Phase 1: artifact removal, key normalization & join (retail product list, service list cross-check), evidence-based FOC / package redemption / freebie classification, sessionized baskets, EDA, baseline attachment rate |
 | `02_phase2_rules_segmentation.ipynb` | Phase 2: FP-Growth rules (Service → Retail, Service → Service, treatment category → Retail) with an Apriori benchmark, RFM value tiers (and why raw-RFM KMeans fails), KMeans behavioral personas, trial-size lookup |
-| `03_phase3_validation_simulation.ipynb` | Phase 3: 80/20 chronological holdout validation of treatment- and category-level rules (test Lift + one-sided Fisher exact test), quarterly revenue simulation (Scenario A: treatment rules, Scenario B: confirmed category rules) |
-| `app.py` | Streamlit Front-Desk Checkout Assistant (treatment pairings → category pairings → persona favourites, persona-aware ranking, ✅ only for statistically confirmed pairings, trial sizes for price-sensitive personas) |
+| `03_phase3_validation_simulation.ipynb` | Phase 3: 80/20 chronological holdout validation of treatment- and category-level rules (support threshold set on the Train window only; test Lift + one-sided Fisher exact test with Benjamini-Hochberg correction and a client-level check), quarterly revenue simulation (Scenario A: treatment rules, Scenario B: confirmed category rules) |
+| `app.py` | Streamlit Front-Desk Checkout Assistant (treatment pairings → category pairings → persona favourites, persona-aware ranking, package components listed last, ✅ only for pairings confirmed on the holdout, trial sizes for price-sensitive personas) |
 | `artifacts/` | Aggregated, PII-free outputs used by the app (rules, personas, validation, ROI) |
 | `report/` | Executive report and figures |
 | `requirements.txt` | Python dependencies |
@@ -20,14 +20,16 @@ Data Science semester project: POS data cleaning, FP-Growth association rules, R
    ```
    Salon_/Sale Ticket Detail.anonymized.csv
    Salon_/Retail Product List.csv
+   Salon_/Service List.csv
    ```
+   The other exports (`Daily Received`, `Salon Product List`) are not used.
 2. Install the dependencies. Use **Python 3.12**: the pinned versions (e.g. `numpy==1.26.4`) do not install on newer Python versions.
    ```bash
    python -m venv .venv
    source .venv/bin/activate        # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-3. Run the notebooks **in order** (each one reads the outputs of the previous one). Make sure Jupyter uses the kernel from this virtual environment, not a system-wide Python:
+3. Run the notebooks **in order** from the repository root (each one reads the outputs of the previous one). Phase 1 writes the client-level files to `data/processed/` (git-ignored); Phases 2 and 3 write `artifacts/` and `report/figures/`. Make sure Jupyter uses the kernel from this virtual environment, not a system-wide Python:
    ```bash
    jupyter nbconvert --to notebook --execute --inplace 01_phase1_cleaning_eda.ipynb
    jupyter nbconvert --to notebook --execute --inplace 02_phase2_rules_segmentation.ipynb
