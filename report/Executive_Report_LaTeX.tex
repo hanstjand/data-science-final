@@ -1,0 +1,482 @@
+% Executive Report: Service-to-Retail Cross-Sell & Client Segmentation
+% Compile with pdflatex (twice) from the report/ folder; figures are read from figures/.
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,margin=2cm,top=1.7cm,bottom=2cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+
+% Headings: sans-serif, numbered, compact
+\titleformat{\section}{\sffamily\bfseries\large}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{9pt plus 2pt minus 1pt}{3pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 2pt minus 1pt}{2pt}
+
+\captionsetup{font=small,labelfont=bf,labelsep=colon,skip=4pt}
+\captionsetup[table]{position=top,skip=3pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+
+\setlist{nosep,leftmargin=*,topsep=2pt,partopsep=0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\lead}[1]{\textit{#1}\hspace{0.4em}}
+\newcommand{\RM}{RM\,}
+\definecolor{accent}{gray}{0}
+\definecolor{boxfill}{gray}{1}
+
+\pagestyle{plain}
+
+\begin{document}
+
+% ---------------------------------------------------------------- Title
+\begin{center}
+  {\sffamily\bfseries\LARGE Service-to-Retail Cross-Sell and Client Segmentation}\\[3pt]
+  {\sffamily\large Executive Report \textperiodcentered{} Beauty Salon POS Analysis}\\[6pt]
+  {\small Felix Anthony (M11415812) \quad\textperiodcentered\quad Hans Tjandra (M11415814) \quad\textperiodcentered\quad Gregorius Kevin Gorat (M11415817)\\[1pt]
+  Rubens Juristanto (M11502804) \quad\textperiodcentered\quad Abraham Imanuel (M11415810)}\\[3pt]
+  {\small POS data from 6 Jan 2021 to 15 Nov 2025 \quad\textperiodcentered\quad Clients identified by anonymized codes only}
+\end{center}
+\vspace{-2pt}
+
+% ---------------------------------------------------------------- 1
+\section{Executive Summary and Headline Recommendations}
+
+Most of the salon's revenue comes from treatments, and the retail counter is underused. Only 235 of
+2,711 treatment visits (8.7\%) ended with a take-home product, and products brought in 21\% of
+service and retail revenue (\RM0.38m of \RM1.82m). A product sold at checkout needs no therapist time
+and no treatment room, so each extra sale is cheap growth. We cannot yet put a margin on it, because the
+POS holds a cost price for only 31 of 144 products. The business is also shrinking: service visits fell
+from about 500 per quarter in 2022 to about 75 per quarter over the last 12 months. In that recent
+period the attachment rate rose to 16.4\%, although part of the rise may come from a different
+treatment mix rather than better selling.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}*{4}{>{\centering\arraybackslash}X}@{}}
+\toprule
+{\sffamily\bfseries\Large\color{accent} 8.7\%} &
+{\sffamily\bfseries\Large\color{accent} 21\%} &
+{\sffamily\bfseries\Large\color{accent} +\RM817--1,225} &
+{\sffamily\bfseries\Large\color{accent} 89 clients} \\[1pt]
+of treatment visits include a retail product &
+of service and retail revenue comes from products &
+projected extra revenue per quarter from a checkout prompt confirmed on recent visits &
+At-Risk Regulars who generated 17\% of modelled revenue \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+We cleaned five years of point-of-sale (POS) records, mined which products are bought together with
+which treatments, tested those patterns on the most recent visits and grouped clients by value and by
+habit. Figure~\ref{fig:workflow} shows how the pieces connect. The work leads to three recommendations
+for the next quarter.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=black!60, fill=boxfill, rounded corners=2pt, align=center,
+              font=\scriptsize\sffamily, text width=2.3cm, minimum height=0.95cm, inner sep=2pt},
+  appbox/.style={box, fill=black!8, draw=black, very thick},
+  arr/.style={-{Stealth[length=4pt]}, black!65, thick},
+  node distance=0.42cm]
+  \node[box] (pos) {\textbf{POS export}\\6,313 lines\\3,817 tickets};
+  \node[box, right=of pos] (clean) {\textbf{Cleaning}\\FOC, redemptions,\\freebies};
+  \node[box, right=of clean] (bask) {\textbf{Visit baskets}\\one per client-day\\2,711 with a treatment};
+  \node[box, right=of bask] (rules) {\textbf{FP-Growth rules}\\Lift, Confidence,\\Zhang's Metric};
+  \node[box, right=of rules] (val) {\textbf{80/20 time split}\\Fisher test,\\BH-adjusted q};
+  \node[box, right=of val] (roi) {\textbf{ROI simulation}\\10\% and 15\%\\extra uptake};
+  \node[box, below=0.38cm of rules] (seg) {\textbf{Client segments}\\RFM tiers +\\KMeans personas};
+  \node[appbox, below=0.38cm of roi] (app) {\textbf{Checkout Assistant}\\Streamlit app\\at the front desk};
+  \draw[arr] (pos) -- (clean);
+  \draw[arr] (clean) -- (bask);
+  \draw[arr] (bask) -- (rules);
+  \draw[arr] (rules) -- (val);
+  \draw[arr] (val) -- (roi);
+  \draw[arr] (bask.south) |- (seg.west);
+  \draw[arr] (seg) -- (app);
+  \draw[arr] (roi) -- (app);
+\end{tikzpicture}
+\caption{Analysis workflow. Rules are mined on visit baskets and kept only if they hold on the most
+recent visits; client segments then decide how each suggestion is pitched in the Checkout Assistant.}
+\label{fig:workflow}
+\end{figure}
+
+\begin{enumerate}[label=\textbf{\arabic*.}, leftmargin=1.2em, itemsep=2pt]
+\item \lead{Prompt an aftercare sale after every Machine/Luxe treatment.} Staff should offer Smart Tone
+SPF30 (\RM299) after any laser, HIFU or oxygen treatment. It is the strongest pairing in the data: it
+held on the most recent 20\% of visits (test Lift 2.3, $p = 0.006$) and stayed significant after we
+corrected for testing five rules at once ($q = 0.03$). Doctor Oxygen Repair Concentrate and Smooth
+Balancing Tonic passed the same test and make good second choices. If 10--15\% of clients who do not
+buy today say yes, the roughly 32 eligible visits per quarter would add \RM817 to \RM1,225 (+3.1\% to
++4.7\% of retail revenue). A pilot still has to confirm that uptake.
+\item \lead{Launch two treatment-and-product bundles.} A Machine/Luxe Aftercare Kit (treatment, Smart
+Tone SPF30 and Smooth Balancing Tonic, with a trial-size version for price-sensitive clients) is built
+on two products confirmed for the whole category. A Facial Home-Care Duo (Classic Wellness Facial with
+Deep Cleansing Cleanser, Lift 4.4) looks promising but has too few recent visits to test, so it should
+run as a one-quarter trial. The existing Skin Tag Removal package already includes the Biovegetal Mask
+in every sale, which shows that this kind of bundle works at the salon.
+\item \lead{Win back the At-Risk Regulars first.} These 89 clients had a median of 8 visits and
+generated 17\% of modelled revenue (\RM307k), yet their median last visit was about 2.9 years before
+the end of the data. Almost half of them (45) are Prepaid Slimming Package Regulars, so a package
+renewal offer based on their past treatments is the natural place to start.
+\end{enumerate}
+
+% ---------------------------------------------------------------- 2
+\section{Business Baseline and POS Data Hygiene}
+
+\subsection{Revenue and volume mix}
+
+Services account for 79\% of service and retail net revenue (\RM1.43m) and retail for 21\%
+(\RM0.38m). Products make up 32\% of line items, so a product line is worth far less than a treatment
+line. Treatment revenue is concentrated in a few names: Classic Wellness Facial (\RM155k), ExpreSculpt
+Deep Muscle Toning (\RM107k), I-Oxypico (\RM101k) and Picojoie Laser (\RM97k) lead the list. Attachment
+varies widely by category. Clients buy a product on 14.1\% of Machine/Luxe visits and 12.7\% of Classic
+Facial visits, but on only 4.5\% of TCM \& Wellness visits and 2.0\% of Body/Slimming visits
+(Figure~\ref{fig:baseline}). Baskets are small, too: 75.6\% hold a single item and the average basket
+has 1.42 items.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[height=4.1cm]{revenue_volume_mix.png}\hfill
+\includegraphics[height=4.1cm]{attachment_by_category.png}\\[4pt]
+\includegraphics[width=0.86\textwidth]{top_treatments.png}
+\caption{Top left: share of revenue and of line items for services and retail. Top right: retail
+attachment rate by treatment category (dashed line: overall 8.7\%). Bottom: the ten treatments with
+the highest net revenue.}
+\label{fig:baseline}
+\end{figure}
+
+\subsection{What the data audit found}
+
+\lead{Free-of-charge lines.} The POS prints a nominal total even on items marked FOC. Once FOC revenue
+is set to zero, all 3,817 ticket subtotals reconcile, and adjusted revenue is \RM1,899,019.78 against a
+POS Grand Total of \RM1,899,019.99, a gap of \RM0.21.
+
+\lead{Redemptions versus freebies.} A zero price does not by itself prove that a treatment was a package
+redemption, so we checked each unpaid line against the client's purchase history (Table~\ref{tab:classes}).
+Of the zero-price treatments, 90\% belong to a client who had already bought a prepaid package, against
+36\% of paid treatments. That makes a zero price, together with a package on record, good evidence of a
+redemption. The FOC flag behaves differently: clients on FOC treatments held a package no more often
+than paying clients (38\% vs 36\%), and the ticket remarks point to vouchers, 11.11 sales, influencer
+visits and referrals. FOC lines are therefore promotions. Redemptions stay in the visit baskets because
+the client did come in for the treatment, while freebies are left out so that a free gift is never
+read as a purchase.
+
+\begin{table}[htbp]
+\centering\small
+\caption{How each POS line was classified. ``Unpaid'' means a line total of zero or an FOC flag.}
+\label{tab:classes}
+\begin{tabularx}{\textwidth}{@{}l L r l@{}}
+\toprule
+Line class & Rule applied & Lines & Use in the analysis \\
+\midrule
+Paid & FOC = No and line total above zero & 3,683 & Revenue and baskets \\
+Package redemption & Unpaid treatment, FOC = No, with a Prepaid or Package Item flag, or a zero price
+  and a paid package bought on or before that day & 1,299 & Baskets (no revenue) \\
+Promotional freebie & All other unpaid lines: free gifts, fully discounted items without a package flag,
+  FOC treatments and the 112 zero-price treatments with no package on record & 831 & Excluded \\
+Other purchases & Package, membership and promotion bundles sold as one item & 500 & Revenue only \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Split tickets and master data.} Ticket totals appear only on the first line of each ticket, and
+154 visits were split across several tickets (for example a \RM0 redemption ticket plus a product
+ticket). We therefore count revenue per line and visits per client-day. Item codes with stray spaces or
+mixed capitals were standardized on 100 lines, and 15 retail lines carry codes that are missing from
+the product list. The Service List files classic and machine facials under the same sections, so we
+grouped treatments by name. These groups agree with the Service List on 98\% of the lines where its
+section names a single kind of treatment.
+
+\lead{Privacy.} Client names and free-text remarks are dropped when the data is loaded. Clients appear
+only as anonymized codes such as CS00003, and the raw exports are kept out of the public repository.
+
+% ---------------------------------------------------------------- 3
+\section{Service-to-Retail Cross-Sell Findings}
+
+\subsection{How the pairings were found}
+
+Each client-day is one basket. We ran FP-Growth on the 2,711 baskets that contain a treatment. Apriori
+returns the same itemsets, but FP-Growth scales better as the history grows. Because only 8.7\% of
+visits include a product, the support threshold has to be low. We set it at 0.15\%, so a pattern needs
+at least 5 supporting visits. At 0.5\% no service-to-retail rule survives, and at 0.1\% the number of
+such rules jumps from 10 to 30, many of them seen only three times. Rules also need a Lift above 1.2.
+
+Three measures describe each rule in Table~\ref{tab:rules}. Confidence is the share of visits with the
+treatment that also include the product. Lift compares that share with how often the product appears
+across all service visits, so a Lift of 4.4 means ``4.4 times as often as usual''. Zhang's Metric runs
+from $-1$ to $+1$ and corrects for how common both items are. All three measure association, not cause.
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Selected service-to-retail (1--6) and service-to-service (7--8) pairings mined on the full history.}
+\label{tab:rules}
+\begin{tabularx}{\textwidth}{@{}r P{3.1cm} P{3.3cm} r r r r L@{}}
+\toprule
+\# & If the client had \ldots & \ldots\ recommend & Supp. & Conf. & Lift & Zhang & What it means \\
+\midrule
+1 & Skin Tag Removal & Biovegetal Relaxing Mask & 0.37\% & 38.5\% & 74.5 & 0.996 & Part of the existing package, not a new upsell \\
+2 & Picojoie Laser Anti-Blue Light & Doctor Oxygen Repair Concentrate & 0.18\% & 10.9\% & 9.2 & 0.907 & Treatment not sold in the last 12 months \\
+3 & Classic Wellness Facial & Deep Cleansing Cleanser & 0.18\% & 1.8\% & 4.4 & 0.863 & Too recent to validate; pilot as a test \\
+4 & I-Oxypico & Smart Tone SPF30 & 0.18\% & 2.6\% & 3.8 & 0.790 & No match in the holdout, but confirmed for the category \\
+5 & Classic Vitamin Hydration Facial & Super Oxygen Skin Fitness Mask & 0.18\% & 5.2\% & 3.3 & 0.721 & Treatment absent from the holdout \\
+6 & Picojoie Laser & Smooth Balancing Tonic & 0.26\% & 2.5\% & 3.1 & 0.752 & Held in the holdout on one visit only ($q = 0.64$) \\
+\midrule
+7 & OXY-PICO & Essential Post Care Treatment & 0.37\% & 76.9\% & 69.5 & 0.990 & Confirmed in the holdout ($q = 0.0004$) \\
+8 & HIFU & Classic Wellness Facial & 0.92\% & 58.1\% & 5.7 & 0.838 & Possible add-on to review \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{The popularity trap.} Picojoie Laser and Classic Wellness Facial appear together on 24 visits,
+more often than any pair in Table~\ref{tab:rules}. Their Lift, however, is 0.84 and Zhang's Metric is
+negative, so they occur together less often than chance would predict; both are simply popular.
+Ranking by Lift, Zhang's Metric and Confidence rather than by raw counts keeps pairs like this off the
+recommendation list. The genuine product pairings are modest, with confidence of 2--11\% outside the
+Skin Tag package, and they rest on small samples. That is why we tested them on later data.
+
+\subsection{Do the pairings hold on recent visits?}
+
+A pattern mined over five years can be out of date or just noise. We re-mined the rules on the first
+80\% of service-visit dates (6 Jan 2021 to 11 Oct 2024, 2,383 visits, attachment 7.6\%) and checked them
+on the last 20\% (12 Oct 2024 to 15 Nov 2025, 328 visits, attachment 16.2\%). The 5-visit support floor
+was set on the training window alone, so the test period played no part in choosing the rules. A rule
+counts as valid when its test Lift stays above 1.2. Because the test counts are small, each rule also
+gets a one-sided Fisher exact test, and the p-values are adjusted for the number of rules tested with
+the Benjamini--Hochberg method; we require $q < 0.05$.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Validation scorecard on the final 20\% of visits.}
+\label{tab:scorecard}
+\begin{tabularx}{\textwidth}{@{}L c c c c c@{}}
+\toprule
+Rule type & Train rules & Valid (test Lift $>$ 1.2) & Not confirmed & Not testable & Valid and $q < 0.05$ \\
+\midrule
+Treatment $\rightarrow$ product & 5 & 1 of 3 testable & 2 & 2 & 0 \\
+Treatment $\rightarrow$ treatment & 10 & 1 of 4 testable & 3 & 6 & 1 \\
+Treatment category $\rightarrow$ product & 5 & 5 of 5 & 0 & 0 & \textbf{3} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Rules for single treatments turned out to be fragile (Table~\ref{tab:scorecard}). Two of the five
+treatment-to-product rules could not be tested because the treatment was not sold in the test period.
+I-Oxypico with Smart Tone SPF30 had 29 test visits and not one matching purchase. Picojoie Laser with
+Smooth Balancing Tonic kept a high test Lift (5.1), but on a single visit ($q = 0.64$). The only
+significant rule at this level pairs two services: OXY-PICO with Essential Post Care ($q = 0.0004$).
+
+Grouping treatments into categories roughly doubles the evidence behind each rule (a median of 12
+supporting visits instead of 6), and this is where the usable results are (Table~\ref{tab:category}).
+All five category rules held on the test visits. Three stayed significant after the correction, and all
+three follow Machine/Luxe treatments. Every matching test sale came from a different client, so a few
+loyal buyers are not driving the result, and a client-level test agrees. The evidence is still thin, at
+5 to 8 recent sales per rule, and a strict Bonferroni correction would keep only Smart Tone. We read
+these as the patterns to pilot first, not as guaranteed sales.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Category-level rules on the test window (141 Machine/Luxe and 203 Classic Facial visits).
+Rows in bold pass the corrected test.}
+\label{tab:category}
+\begin{tabularx}{\textwidth}{@{}L r c r r r r@{}}
+\toprule
+Treatment category $\rightarrow$ product & Train visits & Test sales (clients) & Test Lift & $p$ & $q$ & Client-level $p$ \\
+\midrule
+\textbf{Machine/Luxe $\rightarrow$ Smart Tone SPF30} & 10 & 6 (6) & \textbf{2.33} & 0.006 & \textbf{0.030} & 0.013 \\
+\textbf{Machine/Luxe $\rightarrow$ Doctor Oxygen Concentrate} & 16 & 8 (8) & \textbf{1.86} & 0.019 & \textbf{0.031} & 0.016 \\
+\textbf{Machine/Luxe $\rightarrow$ Smooth Balancing Tonic} & 11 & 5 (5) & \textbf{2.33} & 0.014 & \textbf{0.031} & 0.028 \\
+Machine/Luxe $\rightarrow$ Super Oxygen Skin Fitness Mask & 21 & 4 (4) & 1.33 & 0.348 & 0.348 & 0.329 \\
+Classic Facials $\rightarrow$ Super Oxygen Skin Fitness Mask & 16 & 6 (6) & 1.38 & 0.182 & 0.227 & 0.101 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------- 4
+\section{Client Personas and Value Segmentation}
+
+Management needs answers to two separate questions: which clients matter most right now, and what kind
+of offer each client is likely to accept. We answer the first with RFM value tiers and the second with
+behavioral personas.
+
+\lead{Why raw RFM does not cluster well.} Spending is heavily skewed. The top 5\% of the 963 clients
+produced 43\% of modelled revenue, while 57\% of clients visited only once. Frequency and spending
+also rise together (Pearson 0.62, Spearman 0.77). KMeans on raw RFM found its best silhouette (0.64)
+at $k = 2$, and that split only separated 90 big spenders from the other 873. From $k = 6$ onward one
+cluster held a single client. We therefore turned RFM into rule-based tiers from quartile scores, with
+the one-visit tiers checked directly (Table~\ref{tab:rfm}), and clustered on behavior instead.
+
+\begin{table}[htbp]
+\centering\small
+\caption{RFM value tiers. Scores are relative to this dataset, and recency is measured from 15 Nov 2025.}
+\label{tab:rfm}
+\begin{tabularx}{\textwidth}{@{}l *{6}{>{\raggedleft\arraybackslash}X}@{}}
+\toprule
+ & Champions & Promising Returners & New Clients & At-Risk Regulars & Hibernating & One-Time Walk-Ins \\
+\midrule
+Clients & 150 & 84 & 248 & \textbf{89} & 89 & 303 \\
+Share of revenue & 58\% & 5\% & 6\% & \textbf{17\%} & 7\% & 6\% \\
+Median days since last visit & 201 & 387 & 427 & 1,053 & 1,168 & 1,164 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Behavioral personas.} Each client is described by the retail share of spend, package use,
+average discount, the share of spend in each treatment category and the average ticket. A scikit-learn
+pipeline log-transforms the ticket value, standardizes every feature and runs KMeans. Among $k = 2$ to
+8, seven clusters gave the highest silhouette, about 0.42. Table~\ref{tab:personas} sets the personas
+against their main RFM tiers and the cross-sell approach that suits each one.
+
+\begin{table}[htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Behavioral personas (KMeans, $k = 7$) and their RFM tiers.}
+\label{tab:personas}
+\begin{tabularx}{\textwidth}{@{}P{2.9cm} r P{4.3cm} P{2.9cm} L@{}}
+\toprule
+Persona & Clients & What defines them & Main RFM tiers & Cross-sell approach \\
+\midrule
+Machine/Luxe Therapy Seekers & 322 (33\%) & 89\% of treatment spend on laser, HIFU or oxygen; about half of visits on packages & Walk-ins 94, New 73, Champions 59 & Aftercare that protects the result: repair concentrate and SPF \\
+Classic Facial Clients & 315 (33\%) & 88\% of spend on classic facials; retail share 7\% & New 137, Walk-ins 67, Champions 54 & Take-home version of today's facial (cleanser, mask, tonic) \\
+Prepaid Slimming Package Regulars & 99 (10\%) & 87\% body and slimming; 74\% of visits on packages; median 6 visits, \RM1,823 & At-Risk 45, Walk-ins 22 & Win back first; trial sizes (30ml tonic, \RM46) in the next top-up \\
+Skincare Retail Buyers & 90 (9\%) & 95\% of spend on products at near full price & Walk-ins 31, New 23, Champions 16 & Full-size regimen and new items from the same line \\
+TCM \& Wellness Clients & 62 (6\%) & 98\% of spend on TCM and wellness & Walk-ins 33, Hibernating 12 & One entry-level relaxing item (soothing oil or mask) \\
+Discount-Driven Trial Seekers & 65 (7\%) & Average discount 46\%; mostly facial trials & Walk-ins 47, Hibernating 9 & Bundle price, ``buy 2'' deals or trial sizes \\
+Redemption-Only Package Holders & 10 (1\%) & Only \RM0 package redemptions in the period & Walk-ins 9 & A small trial-size add-on \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\lead{Using the personas at the counter.} Retail buyers can be offered the full-size regimen, while
+package holders and discount-driven clients see the trial size first. The app does this on its own,
+suggesting for example the 15g Smart Tone at \RM152 instead of the 50ml at \RM299. For Machine/Luxe
+clients, a product is easiest to present as aftercare. The personas are a guide rather than fixed
+boxes. Most clients (63\%) put at least 95\% of their spend into one category and fall cleanly into a
+persona, but the 272 clients who mix categories score only 0.24 on silhouette. The overall 0.42 is also
+helped by 10 identical redemption-only clients (0.41 without them). Staff should treat the persona as a
+starting point and pick whichever one fits the client in front of them.
+
+% ---------------------------------------------------------------- 5
+\section{Actionable Recommendations, ROI Simulation and Checkout Tool}
+
+\subsection{Checkout Assistant and front-desk protocol}
+
+The Streamlit Checkout Assistant puts the validated rules in front of the receptionist at payment
+(Figure~\ref{fig:app}). The page has two inputs and one list. The receptionist first selects the
+completed treatments, which are listed with the paired ones first. A treatment with no pairing of its own
+uses its category's pairings, and one with neither gets persona favourites or best-sellers, labelled as
+having no proven pairing.
+Choosing the client's persona is optional. When it is set, the ranking, pitch and talking point adapt,
+and price-sensitive personas see the trial size first. The receptionist then offers the top suggestion,
+preferring those marked \emph{Confirmed on recent data}. Products that normally come inside a
+treatment package are noted as such and listed after the real cross-sell suggestions, so
+staff do not pitch something the client already owns. Finally, the receptionist records whether the
+client accepted or declined; the pilot will be judged on that record.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{checkout_assistant_annotated.png}
+\caption{Checkout Assistant after an I-Oxypico treatment for a Machine/Luxe Therapy Seeker:
+(1)~treatment and persona input; (2)~recommended product, price and evidence (confirmed for all
+Machine/Luxe treatments); (3)~trial size suggested because this persona rarely buys the product;
+(4)~Lift, Confidence and Zhang's Metric in plain words; (5)~a persona-aware talking point.}
+\label{fig:app}
+\end{figure}
+
+\subsection{Menu and bundle design}
+
+The Machine/Luxe Aftercare Kit pairs any laser, HIFU or oxygen treatment with Smart Tone SPF30
+(\RM299) and Smooth Balancing Tonic (\RM180), the two products confirmed for the category ($p = 0.006$
+and $0.014$, both $q = 0.03$). A trial version with the 15g SPF (\RM152) and the 30ml tonic (\RM46)
+suits package and discount-driven clients. The kit can be promoted at the counter and on social media
+as protection for the treatment result. Doctor Oxygen Repair Concentrate (\RM390), the third confirmed
+product ($p = 0.019$, $q = 0.03$), is an upgrade for clients who already own an SPF.
+
+The Facial Home-Care Duo pairs Classic Wellness Facial with Deep Cleansing Cleanser (\RM180, or \RM46
+for 30ml). Its Lift of 4.4 is encouraging, but the pattern is too recent to validate, so it should run as
+a clearly labelled one-quarter test. Two service add-ons are also worth a look: OXY-PICO with Essential
+Post Care (77\% co-occurrence, confirmed on recent visits) and HIFU with Classic Wellness Facial (58\%).
+
+\subsection{Retention and win-back campaigns}
+
+At-Risk Regulars (89 clients, 17\% of modelled revenue) should receive a welcome-back offer matched to
+their previous treatment category, starting with the 45 Prepaid Slimming Package Regulars among them.
+A package renewal or a trial-size product are obvious options, and the cost of the offer has to be
+counted when the campaign is judged. One-Time Walk-Ins (303) and Hibernating clients (89) can be sent a
+second-visit offer in their preferred category, and New Clients (248) a follow-up after their next
+visit. All of these labels are measured from the end of the data in November 2025, so recency should be
+refreshed before a live campaign.
+
+\subsection{Financial impact: projected quarterly revenue gain}
+
+Table~\ref{tab:roi} projects the gain per quarter. Eligible visits are the matching treatment (or
+category) visits in the last 12 months, divided by four. Historical conversion is the share of those
+visits that already include the product. We assume that 10\% or 15\% of the remaining visits buy one
+extra unit at the average price actually paid after discounts. The two scenarios overlap and must not
+be added: I-Oxypico and Picojoie Laser are Machine/Luxe treatments, so their visits already sit inside
+Scenario~B. Within Scenario~A, a visit with two of the listed treatments can count twice, so its 27.5 is
+a sum of opportunities rather than distinct visits.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Projected extra revenue per quarter, before product costs.}
+\label{tab:roi}
+\begin{tabularx}{\textwidth}{@{}L r r r r r@{}}
+\toprule
+Scenario: treatment $\rightarrow$ product & Eligible visits / qtr & Historical conversion & Avg.\ price & Gain at 10\% & Gain at 15\% \\
+\midrule
+\textbf{B (recommended): any Machine/Luxe treatment $\rightarrow$ Smart Tone SPF30} & 31.8 & 1.7\% & \RM261.55 & \textbf{\RM817} & \textbf{\RM1,225} \\
+\midrule
+A: Classic Wellness Facial $\rightarrow$ Deep Cleansing Cleanser & 18.5 & 1.8\% & \RM168.89 & \RM307 & \RM460 \\
+A: I-Oxypico $\rightarrow$ Smart Tone SPF30 & 5.8 & 2.6\% & \RM261.55 & \RM146 & \RM220 \\
+A: Picojoie Laser $\rightarrow$ Smooth Balancing Tonic & 3.3 & 2.5\% & \RM141.26 & \RM45 & \RM67 \\
+A: total & 27.5 & & & \RM498 & \RM747 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+We recommend Scenario~B. Its pairing held on recent visits after correction for multiple tests, and it
+reaches more visits. The Scenario~A pairings are either too recent to test, not confirmed or not
+significant. Against recent quarterly retail revenue of \RM26,284 (\RM71,275 in total), Scenario~B adds
+3.1\% to 4.7\% to retail, or 1.1\% to 1.7\% to total revenue; Scenario~A would add 1.9\% to 2.8\% to
+retail. Both figures are revenue before product cost.
+
+\subsection{Limitations and next steps}
+
+Only 31 of 144 products have a cost price, so this report talks about revenue, not margin. Completing
+the product costs comes before any campaign ROI. The evidence is also sparse: the test window has 328
+visits, and even the confirmed rules rest on 5 to 8 matching sales, so the rules should be re-checked
+every quarter. Some structure in the data is inferred rather than recorded. Treatment categories come
+from item names (98\% agreement with the Service List where its section is specific), and redemptions
+are inferred from the Prepaid and Package Item flags and each client's package purchases. Separate POS
+codes for redemptions and free promotions would remove that guesswork. Finally, the 10--15\% uptake is
+an assumption. A checkout trial that records offers, purchases and declines will replace it with a
+measured conversion rate, show how much overlapping treatments matter and let the win-back offers be
+judged against their cost.
+
+\end{document}

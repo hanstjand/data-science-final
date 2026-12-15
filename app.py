@@ -9,8 +9,11 @@ Recommendations come from three levels of evidence, used in this order:
 3. Persona favourites: products the chosen persona already buys, shown only when no rule
    matches and clearly labelled as having no proven pairing.
 Within each level, a chosen persona re-ranks the products by how often that persona buys them.
+Products mostly sold inside a treatment package are listed after every other pairing: they are part of
+an existing bundle, not a new cross-sell.
 A pairing is marked as confirmed only if it held on the most recent 20% of dates (Lift > 1.2) and
-passed a one-sided Fisher exact test (p < 0.05). Price-sensitive personas are steered to trial sizes.
+passed a one-sided Fisher exact test after Benjamini-Hochberg correction (q < 0.05).
+Price-sensitive personas are steered to trial sizes.
 """
 import re
 from pathlib import Path
@@ -21,6 +24,7 @@ import streamlit as st
 
 ART_DIR = Path(__file__).parent / "artifacts"
 NO_PERSONA = "Not sure / skip"
+TOP_N = 3
 VALID = "Valid (Test lift > 1.2)"
 ALPHA = 0.05
 
@@ -55,14 +59,6 @@ PRODUCT_BENEFIT = [
 
 ACRONYMS = {"HIFU", "TCM", "EMS", "DPL", "PDT", "CO2", "SPF", "SHR", "SHRS", "BB", "GF+"}
 
-SOURCE_LABEL = {
-    "treatment": "Treatment pairing",
-    "category": "Category pairing",
-    "persona": "No proven pairing · persona favourite",
-    "popular": "No proven pairing · best-seller",
-}
-
-
 def pretty(name: str) -> str:
     """Make POS names readable while keeping acronyms and product codes."""
     words = []
@@ -79,10 +75,10 @@ def pretty(name: str) -> str:
 
 
 def attach_validation(rules: pd.DataFrame, validation: pd.DataFrame, ante_col: str) -> pd.DataFrame:
-    """Look up each rule's temporal-validation status and test p-value (rules not tested get NaN)."""
+    """Look up each rule's temporal-validation status and adjusted test p-value (rules not tested get NaN)."""
     keys = validation[ante_col].str.replace(" + ", " || ", regex=False) + " -> " + validation["Recommend"]
-    lookup = (validation.assign(Key=keys).drop_duplicates("Key").set_index("Key")[["Status", "Test p-value"]]
-              .rename(columns={"Status": "Validation", "Test p-value": "Test_P"}))
+    lookup = (validation.assign(Key=keys).drop_duplicates("Key").set_index("Key")[["Status", "Test q-value"]]
+              .rename(columns={"Status": "Validation", "Test q-value": "Test_Q"}))
     found = lookup.reindex(rules["Antecedents"] + " -> " + rules["Consequent"])
     return found.set_axis(rules.index)
 
@@ -117,23 +113,15 @@ def persona_fit(products: pd.Series, persona: str, affinity: pd.DataFrame) -> pd
     return products.map(index)
 
 
-def rank_with_persona(df: pd.DataFrame, persona: str, affinity: pd.DataFrame,
-                      packages_last: bool = False) -> pd.DataFrame:
-    """Rank by Lift, adjusted for how often the persona buys each product.
-
-    With packages_last, products mostly sold inside a treatment package go to the bottom:
-    at category level they usually reflect one specific package, not the whole category.
-    """
+def rank_with_persona(df: pd.DataFrame, persona: str, affinity: pd.DataFrame) -> pd.DataFrame:
+    """Rank by Lift, adjusted for how often the persona buys each product."""
     df = df.assign(Persona_Index=persona_fit(df["Consequent"], persona, affinity))
     if persona == NO_PERSONA:
         multiplier = 1.0
     else:
         multiplier = df["Persona_Index"].clip(FIT_MIN, FIT_MAX).fillna(FIT_NO_HISTORY)
-    df = df.assign(Score=df["Lift"] * multiplier,
-                   Package_Item=(df["Bundle_Share"] >= 0.5) if packages_last else False)
-    return (df.sort_values(["Package_Item", "Score", "Confidence", "Antecedent_Count"],
-                           ascending=[True, False, False, False])
-            .drop(columns="Package_Item"))
+    df = df.assign(Score=df["Lift"] * multiplier)
+    return df.sort_values(["Score", "Confidence", "Antecedent_Count"], ascending=[False, False, False])
 
 
 def recommend(selected: list, persona: str, top_n: int, data) -> pd.DataFrame:
@@ -146,11 +134,15 @@ def recommend(selected: list, persona: str, top_n: int, data) -> pd.DataFrame:
     treatment = rules[rules["Antecedent_List"].apply(lambda s: set(s) <= chosen)]
     levels.append(rank_with_persona(treatment, persona, affinity).assign(Source="treatment"))
     category = cat_rules[cat_rules["Antecedent_List"].apply(lambda s: set(s) <= categories)]
-    levels.append(rank_with_persona(category, persona, affinity, packages_last=True).assign(Source="category"))
-    recs = pd.concat(levels).drop_duplicates("Consequent")
+    levels.append(rank_with_persona(category, persona, affinity).assign(Source="category"))
+    recs = pd.concat(levels)
+    # Package components already reach the client through an existing bundle, so their high Lift does not
+    # make them a new cross-sell: list them after every other pairing, keeping the order within each group.
+    recs = (recs.sort_values("Bundle_Share", key=lambda share: share >= 0.5, kind="stable")
+            .drop_duplicates("Consequent"))
 
     # A treatment pairing can be thin on its own but confirmed for the treatment's whole category.
-    confirmed = category[(category["Validation"] == VALID) & (category["Test_P"] < ALPHA)]
+    confirmed = category[(category["Validation"] == VALID) & (category["Test_Q"] < ALPHA)]
     recs["Category_Confirmed"] = recs["Consequent"].map(
         confirmed.drop_duplicates("Consequent").set_index("Consequent")["Antecedents"])
 
@@ -204,72 +196,42 @@ def talking_point(rec: pd.Series, selected: list, persona: str, personas: pd.Dat
     return f"Today's {service_text} {treatment_part}, and the {pretty(rec['Consequent'])} {product_part}. {hook}"
 
 
-def strength_label(lift: float) -> str:
-    """Choose a strength badge from the lift value."""
-    if lift >= 3:
-        return "🟢 Strong pairing"
-    if lift >= 1.5:
-        return "🟡 Moderate pairing"
-    return "⚪ Mild pairing"
-
-
-def persona_fit_text(index) -> str:
-    """Explain how often this persona buys the product."""
-    if pd.isna(index):
-        return "No purchase history for this product in this persona yet: introduce it as something new."
-    if index >= 1.2:
-        return f"High fit: this persona buys it {index:.1f}x more often than the average client."
-    if index >= 0.8:
-        return "Average fit for this persona."
-    return f"Below-average fit ({index:.1f}x): keep the pitch light or suggest a trial size."
-
-
-def source_caption(rec: pd.Series, selected: list, catalog: pd.DataFrame, persona: str) -> str:
-    """One line explaining where the recommendation comes from."""
+def evidence_note(rec: pd.Series) -> str:
+    """One plain sentence on where the recommendation comes from and how solid it is."""
+    if rec["Source"] == "persona":
+        return f"No proven pairing. Bought by {int(rec['Buyers'])} clients with this persona."
+    if rec["Source"] == "popular":
+        return f"No proven pairing. Best-seller, bought by {int(rec['Buyers'])} clients."
     if rec["Source"] == "treatment":
-        basis = " + ".join(pretty(s) for s in rec["Antecedent_List"])
-        text = f"{strength_label(rec['Lift'])} · {SOURCE_LABEL['treatment']} after {basis}"
-    elif rec["Source"] == "category":
-        basis = " + ".join(rec["Antecedent_List"])
-        text = f"{strength_label(rec['Lift'])} · {SOURCE_LABEL['category']}: after any {basis} treatment"
-    elif rec["Source"] == "persona":
-        return f"⚪ {SOURCE_LABEL['persona']}: bought by {int(rec['Buyers'])} clients with this persona"
+        text = "Pairing after " + " + ".join(pretty(s) for s in rec["Antecedent_List"])
     else:
-        return f"⚪ {SOURCE_LABEL['popular']}: bought by {int(rec['Buyers'])} clients"
-    if rec.get("Validation") == VALID and rec.get("Test_P", np.nan) < ALPHA:
-        text += " · ✅ confirmed on recent data"
+        text = "Pairing after any " + " + ".join(rec["Antecedent_List"]) + " treatment"
+    if rec["Bundle_Share"] >= 0.5:
+        # A package component's high Lift reflects the existing bundle, not a new cross-sell.
+        return text + ". Usually part of a treatment package: check whether the client already has it."
+    if rec.get("Validation") == VALID and rec.get("Test_Q", np.nan) < ALPHA:
+        text += ". Confirmed on recent data"
     elif rec["Source"] == "treatment" and pd.notna(rec.get("Category_Confirmed")):
-        text += f" · ✅ confirmed on recent data for all {rec['Category_Confirmed']} treatments"
+        text += f". Confirmed on recent data for all {rec['Category_Confirmed']} treatments"
     elif rec.get("Validation") == VALID:
-        text += " · held on recent data, but on too few visits to be sure"
-    return text
+        text += ". Held on recent data, but on too few visits to be sure"
+    return text + "."
 
 
-def trial_option(product: str, products: pd.DataFrame):
-    """(trial product, trial price) when the catalogue has a smaller size of this product, else None."""
-    match = products.loc[products["Product"].eq(product), ["Trial_Product", "Trial_Price"]].dropna()
+def trial_note(rec: pd.Series, persona: str, products: pd.DataFrame):
+    """Point to the trial size, first choice for price-sensitive clients; None when there is none."""
+    match = products.loc[products["Product"].eq(rec["Consequent"]), ["Trial_Product", "Trial_Price"]].dropna()
     if match.empty:
         return None
-    return match.iloc[0]["Trial_Product"], float(match.iloc[0]["Trial_Price"])
-
-
-def show_trial_size(rec: pd.Series, persona: str, products: pd.DataFrame) -> None:
-    """Suggest the trial size first for price-sensitive clients; otherwise just mention it."""
-    trial = trial_option(rec["Consequent"], products)
-    if trial is None:
-        return
-    name, price = trial
+    name, price = match.iloc[0]["Trial_Product"], float(match.iloc[0]["Trial_Price"])
     low_fit = pd.notna(rec.get("Persona_Index")) and rec["Persona_Index"] < 0.8
     if persona in TRIAL_PERSONAS or low_fit:
-        full = f" instead of RM {rec['List_Price']:,.0f}" if pd.notna(rec.get("List_Price")) else ""
-        st.info(f"💡 **Lead with the trial size:** {pretty(name)} at RM {price:,.0f}{full}. "
-                "A smaller first purchase is an easier yes for this client.")
-    else:
-        st.caption(f"💡 Also available as a trial size: {pretty(name)} (RM {price:,.0f}).")
+        return f"Offer the trial size first: {pretty(name)}, RM {price:,.0f}."
+    return f"Trial size available: {pretty(name)}, RM {price:,.0f}."
 
 
 def show_rule_metrics(rec: pd.Series) -> None:
-    """Lift, Confidence and Zhang's metric with plain-language explanations."""
+    """Lift, Confidence and Zhang's metric, followed by one plain-language line."""
     lift_column, confidence_column, zhang_column = st.columns(3)
     lift_column.metric("Lift", f"{rec['Lift']:.1f}x",
                        help="How many times more often clients with this treatment buy the product, "
@@ -277,20 +239,21 @@ def show_rule_metrics(rec: pd.Series) -> None:
     confidence_column.metric("Confidence", f"{rec['Confidence']:.1%}",
                              help="Share of visits with this treatment that already included the product.")
     zhang_column.metric("Zhang's metric", f"{rec['Zhang']:.2f}",
-                        help="From -1 to +1. Close to +1 means the product is bought with this treatment far "
-                             "more than with other treatments, even after allowing for how popular the "
-                             "product is. It shows a strong link, not proof that the treatment causes the purchase.")
+                        help="From -1 to +1. Close to +1 means the link holds even after allowing for "
+                             "how popular the product is.")
     who = "this treatment" if rec["Source"] == "treatment" else "this type of treatment"
-    st.markdown(
-        f"- Clients who had {who} are **{rec['Lift']:.1f}x more likely** to take this product home than an average treatment client.\n"
-        f"- Today about **{rec['Confidence'] * 100:.0f} in 100** of these clients buy it, so most of them still leave without it.\n"
-        f"- Zhang's metric of **{rec['Zhang']:.2f}** (max 1.0) means the link holds even after allowing for how popular the product is. "
-        f"Based on **{int(rec['Visits'])} past visits**."
+    st.caption(
+        f"Clients who had {who} buy this product {rec['Lift']:.1f} times as often as the average "
+        f"treatment client. About {rec['Confidence'] * 100:.0f} in 100 already buy it. "
+        f"A Zhang's metric of {rec['Zhang']:.2f} (maximum 1) means the link is not just because the "
+        f"product is popular. Based on {int(rec['Visits'])} past visits."
     )
 
 
 # Page setup
-st.set_page_config(page_title="Checkout Assistant", page_icon="💆", layout="wide")
+st.set_page_config(page_title="Checkout Assistant", layout="centered")
+# Hide Streamlit's coloured decoration bar to keep the page plain.
+st.markdown("<style>[data-testid='stDecoration'] {display: none;}</style>", unsafe_allow_html=True)
 data = load_artifacts()
 rules, cat_rules, catalog, personas, affinity, products = data
 
@@ -301,87 +264,63 @@ default_services = [service_lookup[q.casefold()] for q in st.query_params.get_al
                     if q.casefold() in service_lookup]
 default_persona = st.query_params.get("persona", NO_PERSONA)
 
-st.title("💆 Front-Desk Checkout Assistant")
-st.caption("Select the treatment(s) the client just completed to see which take-home product to recommend, "
-           "how strong the evidence is, and what to say.")
+st.title("Front-Desk Checkout Assistant")
+st.caption("Select the treatments the client just completed to see which take-home product to "
+           "recommend, why, and what to say.")
 
-# Checkout inputs
-with st.sidebar:
-    st.header("1. Completed treatment(s)")
-    service_options = catalog.sort_values(["Has_Retail_Rule", "Visits"], ascending=False)["Service"].tolist()
-    has_rule = set(catalog.loc[catalog["Has_Retail_Rule"], "Service"])
-    rule_categories = set(cat_rules["Antecedents"].str.split(" || ", regex=False).explode())
-    has_category_rule = set(catalog.loc[catalog["Category"].isin(rule_categories), "Service"])
-
-    def label(service: str) -> str:
-        if service in has_rule:
-            return f"★ {pretty(service)}"
-        if service in has_category_rule:
-            return f"☆ {pretty(service)}"
-        return pretty(service)
-
-    selected_services = st.multiselect(
-        "Treatments in this visit", service_options, default=default_services,
-        format_func=label, placeholder="Type or pick a treatment",
-    )
-    st.caption("★ = has its own retail pairing · ☆ = uses its treatment category's pairings")
-
-    st.header("2. Client persona (optional)")
-    persona_options = [NO_PERSONA] + personas.index.tolist()
-    persona_index = persona_options.index(default_persona) if default_persona in persona_options else 0
-    persona = st.selectbox("Behavioral persona", persona_options, index=persona_index)
-    if persona != NO_PERSONA:
-        st.info(personas.loc[persona, "Strategy"])
-
-    top_n = st.slider("Max. recommendations", 1, 5, 3)
+# Checkout inputs: treatments with a pairing are listed first.
+service_options = catalog.sort_values(["Has_Retail_Rule", "Visits"], ascending=False)["Service"].tolist()
+persona_options = [NO_PERSONA] + personas.index.tolist()
+persona_index = persona_options.index(default_persona) if default_persona in persona_options else 0
+treatment_column, persona_column = st.columns([3, 2])
+selected_services = treatment_column.multiselect(
+    "Completed treatments", service_options, default=default_services,
+    format_func=pretty, placeholder="Type or pick a treatment",
+)
+persona = persona_column.selectbox("Client persona (optional)", persona_options, index=persona_index)
 
 # Recommendations
 if not selected_services:
-    st.info("👈 Start by selecting the treatment(s) the client just completed.")
+    st.write("Select at least one treatment to see recommendations.")
 else:
-    recs = recommend(selected_services, persona, top_n, data)
+    recs = recommend(selected_services, persona, TOP_N, data)
+    st.subheader("Recommended products")
     if recs["Source"].isin(["persona", "popular"]).all():
-        buyers = "clients with this persona" if recs["Source"].eq("persona").any() else "clients overall"
-        st.warning(f"No proven retail pairing for this treatment yet. The products below are what {buyers} "
-                   "most often buy: ask about the client's home-care routine before suggesting one.")
+        st.caption("No proven retail pairing for this treatment yet. These are popular products: ask "
+                   "about the client's home-care routine before suggesting one.")
     elif persona != NO_PERSONA:
-        st.caption(f"Ranked by Lift, adjusted for how often {persona} buy each product.")
+        st.caption("Ranked by Lift, adjusted for how often this persona buys each product.")
 
-    st.subheader(f"Recommended take-home product{'s' if len(recs) > 1 else ''}")
     for rank, (_, rec) in enumerate(recs.iterrows(), start=1):
         with st.container(border=True):
-            head, price = st.columns([4, 1])
-            head.markdown(f"### {rank}. {pretty(rec['Consequent'])}")
-            head.caption(source_caption(rec, selected_services, catalog, persona))
+            name_column, price_column = st.columns([4, 1])
+            name_column.markdown(f"**{rank}. {pretty(rec['Consequent'])}**")
+            name_column.caption(evidence_note(rec))
             if pd.notna(rec["List_Price"]):
-                price.metric("Unit price", f"RM {rec['List_Price']:,.2f}")
-            show_trial_size(rec, persona, products)
-
+                price_column.markdown(f"**RM {rec['List_Price']:,.2f}**")
+            trial = trial_note(rec, persona, products)
+            if trial:
+                st.markdown(trial)
             if rec["Source"] in ("treatment", "category"):
                 show_rule_metrics(rec)
-                if rec["Bundle_Share"] >= 0.5:
-                    st.caption("📦 This product is usually sold inside a treatment package: "
-                               "check whether the client already received it.")
-            if persona != NO_PERSONA:
-                st.caption(f"👤 Persona fit: {persona_fit_text(rec.get('Persona_Index'))}")
-            st.success(f"🗣️ **Talking point:** "
-                       f"{talking_point(rec, selected_services, persona, personas, catalog)}")
+            st.markdown(f"**Talking point:** {talking_point(rec, selected_services, persona, personas, catalog)}")
 
-with st.expander("ℹ️ How to read these numbers"):
+with st.expander("How to read these numbers"):
     st.markdown(
-        "- **Lift**: 1.0 means no link. Above 1.2 counts as a real pairing; the higher, the stronger.\n"
-        "- **Confidence**: how often the pairing already happens today. Low values are normal: most clients currently buy no product at all.\n"
-        "- **Zhang's metric**: corrects for popular products. Values near +1 show a strong link between this treatment and the product. "
-        "Like Lift, it shows that the two go together, not that the treatment causes the purchase.\n"
-        "- **Treatment pairing** (★): mined for this exact treatment (at least 5 supporting visits). "
-        "**Category pairing** (☆): mined for all treatments in the same category (at least 9 supporting visits). "
-        "**✅ confirmed on recent data**: the pairing was found in older visits, still held (Lift > 1.2) in the most recent "
-        "20% of dates, and passed a Fisher exact test (p < 0.05), so it is unlikely to be chance. "
-        "*Held on recent data* means the Lift held but on too few visits to rule out chance.\n"
-        "- **💡 Trial size**: when the catalogue has a smaller size (e.g. 30ml next to 200ml), it is suggested first for "
-        "price-sensitive personas (package regulars, discount-driven and redemption-only clients).\n"
-        "- **Persona favourite / best-seller**: shown only when no pairing exists. These products are popular, "
-        "but there is no evidence that this treatment makes them more likely.\n"
-        "- Recommendations come from the salon's own POS history (FP-Growth association rules). "
-        "Clients are identified only by anonymized codes; no personal data is used."
+        "- **Lift**: 1.0 means no link; a pairing needs more than 1.2. Higher means stronger.\n"
+        "- **Confidence**: how often the pairing already happens. Low values are normal, because most "
+        "clients buy no product at all today.\n"
+        "- **Zhang's metric**: from -1 to +1. Close to +1 means the link is not explained by the "
+        "product simply being popular. Like Lift, it shows that the two go together, not that the "
+        "treatment causes the purchase.\n"
+        "- **Confirmed on recent data**: the pairing was found in older visits, still held in the most "
+        "recent 20% of dates and passed a significance test corrected for the number of pairings tested "
+        "(q < 0.05). It rests on a handful of recent sales, so it is the best evidence available, not a "
+        "guarantee.\n"
+        "- **Package item**: usually sold inside a treatment package, so it is listed after the other "
+        "pairings.\n"
+        "- **Trial size**: offered first to price-sensitive personas (package regulars, discount-driven "
+        "and redemption-only clients).\n"
+        "- Recommendations come from the salon's own POS history. Clients are identified only by "
+        "anonymized codes; no personal data is used."
     )

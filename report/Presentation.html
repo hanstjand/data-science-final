@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Salon cross-sell presentation</title>
+<meta name="claude:search" content="A ten-slide HTML presentation on service-to-retail cross-selling and client segmentation for a beauty salon, built from five years of point-of-sale data. Each slide carries section tabs that show progress through the talk; it includes charts, rule and persona tables, and an ROI table. Navigate with arrow keys or clicks, toggle thumbnails with T, and print to PDF one slide per page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#151515;--mute:#666;--line:#ddd;--acc:#7C5C3E;--acc2:#d2c2b1;--soft:#f6f3ef}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#2a2a2a;overflow:hidden}
+body{font-family:Inter,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+#viewport{position:fixed;inset:0;transition:left .2s}
+body:not(.noside) #viewport{left:224px}
+#stage{width:1600px;height:900px;position:absolute;left:50%;top:50%;margin:-450px 0 0 -800px;transform-origin:center center}
+.slide{position:absolute;inset:0;background:#fff;display:none;overflow:hidden;font-size:22px;line-height:1.4}
+.slide.on{display:block}
+.slide p{margin:0}
+/* section tabs */
+.tabs{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:repeat(5,1fr);font-size:15px}
+.tabs div{padding:18px 28px 14px;border-bottom:4px solid #e6e6e6;color:#8a8a8a}
+.tabs div.on{border-bottom-color:var(--acc);color:var(--ink);font-weight:600}
+.tabs div.done{border-bottom-color:#7C5C3E66}
+h2{position:absolute;left:80px;right:80px;top:86px;margin:0;font:700 46px/1.1 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em}
+.ar{position:absolute;left:80px;right:80px;top:196px;bottom:70px}
+.pg{position:absolute;right:28px;bottom:18px;font-size:14px;color:#888}
+.src{position:absolute;left:80px;right:200px;bottom:20px;font-size:14px;color:#888}
+.mute{color:var(--mute)}
+.acc{color:var(--acc)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:64px;height:100%}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:48px}
+h4{margin:0 0 14px;font-size:18px;font-weight:600}
+/* stat stack */
+.kp div{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.kp b{display:block;font:700 48px/1 Inter,sans-serif;color:var(--acc)}
+.kp span{display:block;font-size:17px;color:#444;margin-top:6px}
+/* horizontal bars */
+.bars .r{display:grid;grid-template-columns:var(--lw,210px) 1fr;align-items:center;gap:14px;margin-bottom:12px;font-size:17px}
+.bars .t{height:30px;background:#f0f0f0;position:relative}
+.bars .t i{position:absolute;inset:0 auto 0 0;background:var(--acc2)}
+.bars .r.hi .t i{background:var(--acc)}
+.bars .t em{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-weight:600;font-size:15px;padding-left:8px;white-space:nowrap}
+/* column chart */
+.cols{display:flex;align-items:flex-end;gap:8px;height:300px;border-bottom:2px solid var(--ink)}
+.cols div{flex:1;position:relative;background:var(--acc2)}
+.cols div.hi{background:var(--acc)}
+.cols div.part{background:repeating-linear-gradient(45deg,var(--acc2) 0 6px,#fff 6px 10px)}
+.cols div b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:13px;font-weight:600;padding-bottom:3px}
+.cx{display:flex;gap:8px;font-size:12px;color:#666;margin-top:6px}.cx span{flex:1;text-align:center}
+/* tables */
+table{border-collapse:collapse;width:100%;font-size:17px}
+th{text-align:left;font-weight:600;padding:9px 12px;border-bottom:3px solid var(--acc);vertical-align:bottom}
+td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.y td{font-weight:600}
+tr.y td.ok{color:var(--acc)}
+tr.sep td{border-top:2px solid #999}
+/* lists and boxes */
+ul.d{margin:0;padding-left:22px}ul.d li{margin-bottom:12px}
+.box{background:var(--soft);padding:22px 26px}
+.box h4{color:var(--acc)}
+.big{font:800 130px/1 Inter,sans-serif;letter-spacing:-.03em;color:var(--acc)}
+.step{border-top:4px solid var(--ink);padding-top:14px}
+.step b{display:block;font-size:27px;line-height:1.2;margin-bottom:10px}
+.step p{font-size:21px;color:#333}
+.step .num{font:700 54px/1 Inter,sans-serif;color:var(--acc);margin:28px 0 8px}
+/* keyword lists and tags */
+ul.k{margin:0;padding:0;list-style:none;font-size:23px}
+ul.k li{position:relative;padding-left:22px;margin-bottom:10px}
+ul.k li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;background:var(--acc)}
+ul.k.sm{font-size:19px}
+.tags{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.tags span{background:var(--soft);border-left:4px solid var(--acc);padding:8px 14px;font-size:18px}
+.mt b{display:block;font:700 52px/1 Inter,sans-serif;color:var(--acc)}
+.mt span{display:block;font-size:19px;color:#444;margin-top:8px}
+.roomy ul.k{font-size:27px}.roomy ul.k li{margin-bottom:14px}
+.roomy .step b{font-size:32px;margin-bottom:18px}
+.roomy .step .num{font-size:60px;margin-top:44px;white-space:nowrap}
+.roomy .step p.mute{font-size:22px}
+/* subtitle, takeaway, flow, cards */
+.sub{position:absolute;left:80px;right:80px;top:146px;margin:0;font-size:22px;color:#777}
+.slide .ar{top:216px;bottom:120px}
+.take{position:absolute;left:80px;right:200px;bottom:62px;font-size:23px;font-weight:600;color:var(--acc);border-top:1px solid var(--line);padding-top:14px}
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:44px;position:relative}
+.flow div{border-top:4px solid var(--ink);padding-top:14px;position:relative}
+.flow div:not(:last-child)::after{content:"→";position:absolute;right:-34px;top:40px;font-size:28px;color:#999}
+.flow div.hi{border-top-color:var(--acc)}
+.flow i{font-style:normal;font-size:15px;font-weight:700;color:#999}
+.flow b{display:block;font:700 56px/1.05 Inter,sans-serif;margin-top:4px}
+.flow div.hi b{color:var(--acc)}
+.flow span{display:block;font-size:21px;font-weight:600;margin-top:6px}
+.flow em{display:block;font-style:normal;font-size:17px;color:#666;margin-top:4px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:56px}
+.cards.c3{grid-template-columns:repeat(3,1fr);margin-top:0}
+.cards div{background:var(--soft);padding:22px 24px}
+.cards div.hi{background:#efe6dc}
+.cards b{display:block;font:700 46px/1 Inter,sans-serif;color:var(--acc)}
+.cards span{display:block;font-size:19px;font-weight:600;margin-top:10px}
+.cards em{display:block;font-style:normal;font-size:16px;color:#666;margin-top:4px}
+.params div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:19px}
+.params div:first-of-type{border-top:3px solid var(--acc)}
+.params span{color:#666}
+tr.muted td{color:#888}
+td small{display:block;font-size:14px;color:#999}
+.band{margin-top:22px;background:var(--soft);border-left:4px solid var(--acc);padding:14px 20px;font-size:20px}
+.big-card b{display:block;font:800 50px/1.05 Inter,sans-serif;color:var(--acc);margin-top:6px;white-space:nowrap}
+.big-card span{display:block;font-size:20px;color:#444;margin-bottom:22px}
+.big-card p{font-size:20px;margin-bottom:6px}
+/* cover */
+.cover h1{position:absolute;left:80px;top:190px;width:860px;margin:0;font:800 80px/1.03 Inter,sans-serif;letter-spacing:-.02em}
+.cover .st{position:absolute;left:80px;top:470px;font-size:26px;color:#555}
+.cover .ag{position:absolute;right:80px;top:180px;width:470px}
+.cover .ag div{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);font-size:20px}
+.cover .ag div:first-child{border-top:4px solid var(--acc)}
+.cover .ag span{color:#888}
+.cover .who{position:absolute;left:80px;right:80px;bottom:70px;display:grid;grid-template-columns:repeat(5,1fr);gap:20px;border-top:1px solid var(--line);padding-top:22px;font-size:18px}
+.cover .who b{display:block}.cover .who span{color:#777;font-size:16px}
+.cover .lb{position:absolute;left:80px;top:130px;font-size:18px;color:#777}
+/* sidebar + controls */
+#side{position:fixed;left:0;top:0;bottom:0;width:224px;background:#1c1c1c;overflow-y:auto;padding:14px 10px 60px 0;z-index:4;transition:transform .2s}
+body.noside #side{transform:translateX(-100%)}
+.th{display:flex;gap:6px;align-items:flex-start;margin:0 0 12px;cursor:pointer;outline:none}
+.th .n{width:22px;text-align:right;color:#aaa;font:600 12px Inter,sans-serif;padding-top:2px}
+.th .tb{width:176px;height:99px;position:relative;overflow:hidden;background:#fff;border:2px solid transparent;border-radius:3px}
+.th.cur .tb{border-color:#c9a27c}
+.th:focus-visible .tb{border-color:#fff}
+.th .tb .slide{display:block;width:1600px;height:900px;transform:scale(.11);transform-origin:0 0;pointer-events:none}
+#ctl{position:fixed;right:16px;bottom:14px;display:flex;gap:6px;z-index:5;transition:opacity .3s}
+#ctl button{all:unset;cursor:pointer;background:#000a;color:#fff;font:600 14px Inter,sans-serif;padding:8px 12px;border-radius:4px}
+#ctl button:focus-visible{outline:2px solid #fff}
+body.idle #ctl{opacity:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{height:auto;overflow:visible;background:#fff}
+  #side,#ctl{display:none!important}
+  #viewport{position:static;left:0!important}
+  #stage{position:static;margin:0;transform:none!important;width:1600px;height:auto}
+  .slide{display:block!important;position:relative;width:1600px;height:900px;break-after:page;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<nav id="side" aria-label="Slides"></nav>
+<div id="viewport"><div id="stage">
+
+<!-- 1 · Cover -->
+<section class="slide cover" aria-label="Cover">
+  <div class="lb">Data Science Final Project</div>
+  <h1>Service-to-Retail Cross-Sell &amp; Client Segmentation</h1>
+  <div class="st">Beauty Salon POS Data, 2021–2025</div>
+  <div class="ag">
+    <div><b>Executive Summary</b><span>2–3</span></div>
+    <div><b>Data Cleaning</b><span>4</span></div>
+    <div><b>Cross-Sell Findings</b><span>5–6</span></div>
+    <div><b>Personas</b><span>7</span></div>
+    <div><b>ROI &amp; Next Steps</b><span>8–9</span></div>
+    <div><b>Live Demo</b><span>After slides</span></div>
+  </div>
+  <div class="who">
+    <div><b>Felix Anthony</b><span>M11415812</span></div><div><b>Hans Tjandra</b><span>M11415814</span></div>
+    <div><b>Gregorius Kevin Gorat</b><span>M11415817</span></div><div><b>Rubens Juristanto</b><span>M11502804</span></div>
+    <div><b>Abraham Imanuel</b><span>M11415810</span></div>
+  </div>
+</section>
+
+<!-- 2 · Baseline -->
+<section class="slide" data-sec="0" aria-label="Retail attachment baseline">
+  <h2>Retail Attachment Baseline</h2>
+  <p class="sub">How often a treatment visit ends with a take-home product</p>
+  <div class="ar"><div class="g2" style="grid-template-columns:400px 1fr;gap:72px">
+    <div class="kp">
+      <div><b>8.7%</b><span>Treatment visits with a product (235 of 2,711)</span></div>
+      <div><b>21%</b><span>Revenue from products (RM 0.38m of RM 1.82m)</span></div>
+      <div><b>2–14%</b><span>By category: Body/Slimming lowest, Machine/Luxe highest</span></div>
+    </div>
+    <div>
+      <h4>Treatment Visits per Quarter &amp; Attachment Rate</h4>
+      <div class="cols" id="qv"></div><div class="cx" id="qx"></div>
+    </div>
+  </div></div>
+  <div class="take">Visits fell from ~500 to ~75 a quarter. A product at checkout is the cheapest growth left.</div>
+  <div class="src">Service visit = client-day with at least one treatment, 6 Jan 2021 – 15 Nov 2025. Hatched bar: quarter in progress.</div>
+</section>
+
+<!-- 3 · Recommendations -->
+<section class="slide" data-sec="0" aria-label="Recommended actions">
+  <h2>Recommended Actions</h2>
+  <p class="sub">Three moves for next quarter</p>
+  <div class="ar roomy"><div class="g3">
+    <div class="step"><b>Aftercare Prompt</b>
+      <ul class="k"><li>After laser, HIFU, oxygen</li><li>Smart Tone SPF30 · RM 299</li><li>Validated: Lift 2.3 · q = 0.03</li></ul>
+      <div class="num">+RM 817–1,225</div><p class="mute">per quarter (10–15% uptake)</p></div>
+    <div class="step"><b>Product Bundles</b>
+      <ul class="k"><li>Machine/Luxe Aftercare Kit</li><li>Trial-size kit</li><li>Facial Home-Care Duo (test)</li></ul>
+      <div class="num">2 of 2</div><p class="mute">kit products validated</p></div>
+    <div class="step"><b>Win-Back Campaign</b>
+      <ul class="k"><li>At-Risk Regulars: 89 clients</li><li>~2.9 years away</li><li>Slimming package holders first</li></ul>
+      <div class="num">17%</div><p class="mute">of revenue (RM 307k)</p></div>
+  </div></div>
+  <div class="src">Revenue before product cost; uptake to be confirmed by a pilot.</div>
+</section>
+
+<!-- 4 · Data cleaning -->
+<section class="slide" data-sec="1" aria-label="Data cleaning pipeline">
+  <h2>Data Cleaning Pipeline</h2>
+  <p class="sub">From raw POS export to reliable visit baskets</p>
+  <div class="ar">
+    <div class="flow">
+      <div><i>01</i><b>6,318</b><span>Raw POS rows</span><em>5 report rows removed</em></div>
+      <div><i>02</i><b>6,313</b><span>Clean line items</span><em>Codes normalised, 3,817 tickets</em></div>
+      <div><i>03</i><b>3,234</b><span>Visit baskets</span><em>One per client-day; 154 split visits merged</em></div>
+      <div class="hi"><i>04</i><b>2,711</b><span>Treatment visits</span><em>Used for rules and attachment</em></div>
+    </div>
+    <div class="cards">
+      <div><b>831</b><span>Promotional freebies removed</span><em>FOC gifts, 100% discounts</em></div>
+      <div><b>1,299</b><span>Package redemptions kept</span><em>A visit, but no revenue</em></div>
+      <div><b>RM 0.21</b><span>Gap to the POS Grand Total</span><em>All 3,817 tickets reconcile</em></div>
+      <div><b>0</b><span>Client names kept</span><em>Codes only, e.g. CS00003</em></div>
+    </div>
+  </div>
+  <div class="take">FOC alone marks promotions; zero-price treatments with a prior package are redemptions.</div>
+</section>
+
+<!-- 5 · Rules -->
+<section class="slide" data-sec="2" aria-label="Association rules">
+  <h2>Association Rules</h2>
+  <p class="sub">Which products follow which treatments</p>
+  <div class="ar"><div class="g2" style="grid-template-columns:330px 1fr;gap:56px;align-items:start">
+    <div class="params">
+      <h4>FP-Growth Setup</h4>
+      <div><span>Baskets</span><b>2,711 visits</b></div>
+      <div><span>Min. support</span><b>0.15% (≥ 5 visits)</b></div>
+      <div><span>Filter</span><b>Lift &gt; 1.2</b></div>
+      <div><span>Ranked by</span><b>Lift + Zhang</b></div>
+      <div><span>Validated on</span><b>Newest 20% of visits</b></div>
+    </div>
+    <div>
+      <table style="font-size:20px">
+        <thead><tr><th>Treatment → product</th><th class="n">Support</th><th class="n">Conf.</th><th class="n">Lift</th><th class="n">Zhang</th></tr></thead>
+        <tbody>
+          <tr><td>Classic Wellness Facial → Deep Cleansing Cleanser</td><td class="n">0.18%</td><td class="n">1.8%</td><td class="n">4.4</td><td class="n">0.86</td></tr>
+          <tr class="y"><td>I-Oxypico → Smart Tone SPF30</td><td class="n">0.18%</td><td class="n">2.6%</td><td class="n ok">3.8</td><td class="n">0.79</td></tr>
+          <tr><td>Classic Vitamin Hydration → Super Oxygen Mask</td><td class="n">0.18%</td><td class="n">5.2%</td><td class="n">3.3</td><td class="n">0.72</td></tr>
+          <tr><td>Picojoie Laser → Smooth Balancing Tonic</td><td class="n">0.26%</td><td class="n">2.5%</td><td class="n">3.1</td><td class="n">0.75</td></tr>
+          <tr class="muted"><td>Skin Tag Removal → Biovegetal Mask <small>package item</small></td><td class="n">0.37%</td><td class="n">38.5%</td><td class="n">74.5</td><td class="n">1.00</td></tr>
+          <tr class="sep"><td>OXY-PICO → Essential Post Care <small>treatment → treatment</small></td><td class="n">0.37%</td><td class="n">76.9%</td><td class="n">69.5</td><td class="n">0.99</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div></div>
+  <div class="take">Lift 3.8 = clients are 3.8× more likely to buy it than the average client.</div>
+</section>
+
+<!-- 6 · Validation -->
+<section class="slide" data-sec="2" aria-label="Temporal validation">
+  <h2>Temporal Validation</h2>
+  <p class="sub">Train Jan 2021 – Oct 2024 (2,383 visits) · test Oct 2024 – Nov 2025 (328 visits)</p>
+  <div class="ar">
+    <div class="cards c3">
+      <div><b>0 of 5</b><span>Single-treatment rules significant</span><em>Few or no matching test sales</em></div>
+      <div><b>5 of 5</b><span>Category rules held</span><em>Test Lift still above 1.2</em></div>
+      <div class="hi"><b>3</b><span>Significant after correction</span><em>Fisher test + Benjamini–Hochberg</em></div>
+    </div>
+    <table style="font-size:20px;margin-top:40px">
+      <thead><tr><th>Category → product</th><th class="n">Test sales</th><th class="n">Test Lift</th><th class="n">q</th></tr></thead>
+      <tbody>
+        <tr class="y"><td>Machine/Luxe → Smart Tone SPF30</td><td class="n">6</td><td class="n ok">2.33</td><td class="n ok">0.030</td></tr>
+        <tr class="y"><td>Machine/Luxe → Doctor Oxygen Concentrate</td><td class="n">8</td><td class="n ok">1.86</td><td class="n ok">0.031</td></tr>
+        <tr class="y"><td>Machine/Luxe → Smooth Balancing Tonic</td><td class="n">5</td><td class="n ok">2.33</td><td class="n ok">0.031</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="take">Machine/Luxe aftercare holds on new data. Still 5–8 sales per rule: pilot first.</div>
+</section>
+
+<!-- 7 · Personas -->
+<section class="slide" data-sec="3" aria-label="Client personas">
+  <h2>Client Personas</h2>
+  <p class="sub">Behavioural KMeans (k = 7, silhouette 0.42) on top of RFM value tiers</p>
+  <div class="ar">
+    <table style="font-size:20px">
+      <thead><tr><th>Persona</th><th class="n">Clients</th><th>Defined by</th><th>Pitch at checkout</th></tr></thead>
+      <tbody>
+        <tr><td><b>Machine/Luxe Therapy Seekers</b></td><td class="n">322</td><td>89% machine treatments</td><td>Aftercare: SPF, repair concentrate</td></tr>
+        <tr><td><b>Classic Facial Clients</b></td><td class="n">315</td><td>88% classic facials</td><td>Take-home facial: cleanser, mask, tonic</td></tr>
+        <tr><td><b>Prepaid Slimming Package Regulars</b></td><td class="n">99</td><td>74% of visits on packages</td><td>Win back first; trial sizes in top-up</td></tr>
+        <tr><td><b>Skincare Retail Buyers</b></td><td class="n">90</td><td>95% of spend on products</td><td>Full-size regimen, same line</td></tr>
+        <tr><td><b>Discount-Driven Trial Seekers</b></td><td class="n">65</td><td>46% average discount</td><td>Bundle price, trial sizes</td></tr>
+        <tr><td><b>TCM &amp; Wellness Clients</b></td><td class="n">62</td><td>98% TCM &amp; wellness</td><td>One entry-level relaxing item</td></tr>
+        <tr><td><b>Redemption-Only Package Holders</b></td><td class="n">10</td><td>Only package redemptions</td><td>Small trial-size add-on</td></tr>
+      </tbody>
+    </table>
+    <div class="band"><b>RFM layer:</b> 150 Champions bring 58% of revenue · 89 At-Risk Regulars hold 17% → win back first</div>
+  </div>
+  <div class="src">Raw RFM was not clustered: it only splits 90 big spenders from 873 others (k = 2).</div>
+</section>
+
+<!-- 8 · ROI -->
+<section class="slide" data-sec="4" aria-label="ROI simulation">
+  <h2>ROI Simulation</h2>
+  <p class="sub">Extra revenue if 10–15% of non-buying eligible visits buy one unit</p>
+  <div class="ar"><div class="g2" style="grid-template-columns:440px 1fr;gap:64px;align-items:start">
+    <div class="box big-card">
+      <h4>Recommended: Scenario B</h4>
+      <b>+RM 817–1,225</b>
+      <span>per quarter</span>
+      <p>Any Machine/Luxe treatment → Smart Tone SPF30</p>
+      <p class="mute">+3.1% to +4.7% of quarterly retail</p>
+    </div>
+    <table style="font-size:20px">
+      <thead><tr><th>Scenario</th><th class="n">Eligible / qtr</th><th class="n">At 10%</th><th class="n">At 15%</th></tr></thead>
+      <tbody>
+        <tr class="y"><td>B: Machine/Luxe → Smart Tone</td><td class="n">31.8</td><td class="n ok">RM 817</td><td class="n ok">RM 1,225</td></tr>
+        <tr class="sep"><td>A: Classic Wellness Facial → Cleanser</td><td class="n">18.5</td><td class="n">RM 307</td><td class="n">RM 460</td></tr>
+        <tr><td>A: I-Oxypico → Smart Tone</td><td class="n">5.8</td><td class="n">RM 146</td><td class="n">RM 220</td></tr>
+        <tr><td>A: Picojoie Laser → Tonic</td><td class="n">3.3</td><td class="n">RM 45</td><td class="n">RM 67</td></tr>
+        <tr><td><b>A: total</b></td><td class="n">27.5</td><td class="n"><b>RM 498</b></td><td class="n"><b>RM 747</b></td></tr>
+      </tbody>
+    </table>
+  </div></div>
+  <div class="take">B is validated and reaches more visits. A and B overlap, so don't add them.</div>
+  <div class="src">Eligible visits = last 12 months ÷ 4. Average price paid after discounts. Revenue before product cost.</div>
+</section>
+
+<!-- 9 · Limitations -->
+<section class="slide" data-sec="4" aria-label="Limitations and next steps">
+  <h2>Limitations &amp; Next Steps</h2>
+  <p class="sub">What to fix before scaling up</p>
+  <div class="ar roomy"><div class="g2" style="grid-template-columns:1fr 1fr;gap:70px 72px;grid-template-rows:auto auto;height:auto;margin-top:10px">
+    <div class="step"><b>Missing Product Costs</b><ul class="k"><li>31 of 144 products costed</li><li>Revenue, not margin</li></ul></div>
+    <div class="step"><b>Thin Recent Evidence</b><ul class="k"><li>5–8 test sales per rule</li><li>Re-check every quarter</li></ul></div>
+    <div class="step"><b>Inferred POS Structure</b><ul class="k"><li>Categories from item names</li><li>Request separate POS codes</li></ul></div>
+    <div class="step"><b>Assumed Uptake</b><ul class="k"><li>10–15% not measured</li><li>Pilot that logs every offer</li></ul></div>
+  </div></div>
+  <div class="take">Next step: a one-quarter checkout pilot, measured against the 8.7% baseline.</div>
+</section>
+
+<!-- 10 · Thanks -->
+<section class="slide cover" aria-label="Thank you">
+  <h1 style="top:260px">Thank You</h1>
+  <div class="st" style="top:370px">Continue to Live Demo →</div>
+  <div class="who">
+    <div><b>Felix Anthony</b><span>M11415812</span></div><div><b>Hans Tjandra</b><span>M11415814</span></div>
+    <div><b>Gregorius Kevin Gorat</b><span>M11415817</span></div><div><b>Rubens Juristanto</b><span>M11502804</span></div>
+    <div><b>Abraham Imanuel</b><span>M11415810</span></div>
+  </div>
+</section>
+
+</div></div>
+<div id="ctl"><button id="tog" title="Thumbnails (T)">Slides</button><button id="prev" title="Previous">←</button><button id="cnt"></button><button id="next" title="Next">→</button><button id="fs" title="Full screen (F)">Full screen</button></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const pct = (v, max) => (v / max * 100).toFixed(1) + "%";
+const barRows = (rows, max, fmt) => rows.map(r => `<div class="r ${r[2] ? "hi" : ""}"><span>${r[0]}</span><div class="t"><i style="width:${pct(r[1], max)}"></i><em style="left:${pct(r[1], max)}">${fmt(r)}</em></div></div>`).join("");
+
+// slide 2: treatment visits per quarter (full quarters from Q4 2021; Q4 2025 runs to 15 Nov)
+const Q = [["Q4 21",142,9.9],["Q1 22",110,10.9],["Q2 22",433,2.5],["Q3 22",478,5.0],["Q4 22",172,3.5],["Q1 23",197,11.2],["Q2 23",171,10.5],["Q3 23",141,7.1],["Q4 23",146,8.2],
+  ["Q1 24",168,16.1],["Q2 24",110,12.7],["Q3 24",98,11.2],["Q4 24",92,20.7],["Q1 25",76,18.4],["Q2 25",61,6.6],["Q3 25",89,11.2],["Q4 25",25,28.0]];
+$("qv").innerHTML = Q.map((q, i) => `<div class="${i === Q.length - 1 ? "part" : i > 12 ? "hi" : ""}" style="height:${pct(q[1], 500)}"><b>${q[1]}</b></div>`).join("");
+$("qx").innerHTML = Q.map(q => `<span>${q[0]}<br>${q[2].toFixed(0)}%</span>`).join("");
+
+// section tabs and page numbers
+const NAMES = ["Executive Summary","Data Cleaning","Cross-Sell Findings","Personas","ROI & Next Steps"];
+const slides = [...document.querySelectorAll("#stage > .slide")];
+slides.forEach((s, n) => {
+  if (s.dataset.sec !== undefined) {
+    const on = +s.dataset.sec;
+    s.insertAdjacentHTML("afterbegin", `<div class="tabs">${NAMES.map((t, i) => `<div class="${i === on ? "on" : i < on ? "done" : ""}">${t}</div>`).join("")}</div>`);
+  }
+  if (n) s.insertAdjacentHTML("beforeend", `<div class="pg">${n + 1}</div>`);
+});
+
+// thumbnails
+const side = $("side");
+side.innerHTML = slides.map((s, n) => `<div class="th" tabindex="0" data-n="${n}"><span class="n">${n + 1}</span><div class="tb"></div></div>`).join("");
+[...side.querySelectorAll(".tb")].forEach((tb, n) => {
+  const c = slides[n].cloneNode(true);
+  c.removeAttribute("aria-label");
+  c.querySelectorAll("[id]").forEach(e => e.removeAttribute("id"));
+  c.querySelectorAll("video").forEach(v => { const img = document.createElement("img"); img.src = v.poster; img.style.cssText = "width:100%;height:100%;object-fit:contain"; v.replaceWith(img); });
+  tb.appendChild(c);
+});
+side.addEventListener("click", e => { const t = e.target.closest(".th"); if (t) go(+t.dataset.n); });
+side.addEventListener("keydown", e => { const t = e.target.closest(".th"); if (t && e.key === "Enter") go(+t.dataset.n); });
+
+// navigation
+let i = 0;
+function go(n) {
+  n = Math.max(0, Math.min(slides.length - 1, n));
+  slides[i].classList.remove("on"); slides[n].classList.add("on"); i = n;
+  $("cnt").textContent = `${n + 1} / ${slides.length}`;
+  side.querySelectorAll(".th").forEach((t, k) => t.classList.toggle("cur", k === n));
+  const cur = side.children[n]; if (cur) cur.scrollIntoView({ block: "nearest" });
+  try { history.replaceState(null, "", "#" + (n + 1)); } catch (x) {}
+}
+function fit() {
+  const w = innerWidth - (document.body.classList.contains("noside") ? 0 : 224), h = innerHeight;
+  $("stage").style.transform = `scale(${Math.min(w / 1600, h / 900)})`;
+}
+function toggleSide() { document.body.classList.toggle("noside"); fit(); }
+function full() { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch (x) {} }
+if (innerWidth < 900) document.body.classList.add("noside");
+addEventListener("resize", fit);
+addEventListener("keydown", e => {
+  if (e.target.closest && e.target.closest("video")) { if (!["ArrowRight", "ArrowLeft", "PageDown", "PageUp"].includes(e.key)) return; }
+  if (["ArrowRight", "ArrowDown", "PageDown", " "].includes(e.key)) { e.preventDefault(); go(i + 1); }
+  else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); go(i - 1); }
+  else if (e.key === "Home") go(0);
+  else if (e.key === "End") go(slides.length - 1);
+  else if (e.key === "f" || e.key === "F") full();
+  else if (e.key === "t" || e.key === "T") toggleSide();
+});
+$("viewport").addEventListener("click", e => {
+  if (e.target.closest("a,button,video,input,select,textarea")) return;
+  if (getSelection().toString()) return;
+  go(i + 1);
+});
+$("prev").onclick = () => go(i - 1); $("next").onclick = () => go(i + 1);
+$("fs").onclick = full; $("tog").onclick = toggleSide;
+let idle; addEventListener("mousemove", () => { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2500); });
+fit();
+const h = parseInt(location.hash.slice(1));
+go(isNaN(h) ? 0 : h - 1);
+}
+</script>
+</body>
+</html>
