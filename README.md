@@ -9,7 +9,7 @@ Data Science semester project: POS data cleaning, FP-Growth association rules, R
 | `01_phase1_cleaning_eda.ipynb` | Phase 1: artifact removal, key normalization & join (retail product list, service list cross-check), evidence-based FOC / package redemption / freebie classification, sessionized baskets, EDA, baseline attachment rate |
 | `02_phase2_rules_segmentation.ipynb` | Phase 2: FP-Growth rules (Service → Retail, Service → Service, treatment category → Retail) with an Apriori benchmark, RFM value tiers (and why raw-RFM KMeans fails), KMeans behavioral personas, trial-size lookup |
 | `03_phase3_validation_simulation.ipynb` | Phase 3: 80/20 chronological holdout validation of treatment- and category-level rules (support threshold set on the Train window only; test Lift + one-sided Fisher exact test with Benjamini-Hochberg correction and a client-level check), quarterly revenue simulation (Scenario A: treatment rules, Scenario B: confirmed category rules) |
-| `app.py` | Streamlit Front-Desk Checkout Assistant (treatment pairings → category pairings → persona favourites, persona-aware ranking, package components listed last, ✅ only for pairings confirmed on the holdout, trial sizes for price-sensitive personas) |
+| `app.py` | Streamlit Front-Desk Checkout Assistant (treatment pairings → category pairings → persona favourites, persona-aware ranking, package components listed last, "Confirmed on recent data" only for pairings confirmed on the holdout, trial sizes for price-sensitive personas; plain single-page layout) |
 | `artifacts/` | Aggregated, PII-free outputs used by the app (rules, personas, validation, ROI) |
 | `report/` | Executive report and figures |
 | `requirements.txt` | Python dependencies |

@@ -43,7 +43,6 @@
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
 \newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcommand{\lead}[1]{\textit{#1}\hspace{0.4em}}
-\newcommand{\ok}{\ding{51}}
 \newcommand{\RM}{RM\,}
 \definecolor{accent}{gray}{0}
 \definecolor{boxfill}{gray}{1}
@@ -389,24 +388,24 @@ starting point and pick whichever one fits the client in front of them.
 \subsection{Checkout Assistant and front-desk protocol}
 
 The Streamlit Checkout Assistant puts the validated rules in front of the receptionist at payment
-(Figure~\ref{fig:app}). The receptionist first selects the completed treatments. A \ding{72} marks a
-treatment with its own retail pairing and a \ding{73} one that borrows its category's pairings;
-treatments with neither get persona favourites or best-sellers, labelled as having no proven pairing.
+(Figure~\ref{fig:app}). The page has two inputs and one list. The receptionist first selects the
+completed treatments, which are listed with the paired ones first. A treatment with no pairing of its own
+uses its category's pairings, and one with neither gets persona favourites or best-sellers, labelled as
+having no proven pairing.
 Choosing the client's persona is optional. When it is set, the ranking, pitch and talking point adapt,
 and price-sensitive personas see the trial size first. The receptionist then offers the top suggestion,
-preferring those marked \ok~\emph{confirmed on recent data}. Products that normally come inside a
-treatment package are labelled as package items and listed after the real cross-sell suggestions, so
+preferring those marked \emph{Confirmed on recent data}. Products that normally come inside a
+treatment package are noted as such and listed after the real cross-sell suggestions, so
 staff do not pitch something the client already owns. Finally, the receptionist records whether the
 client accepted or declined; the pilot will be judged on that record.
 
 \begin{figure}[htbp]
 \centering
-\includegraphics[width=0.8\textwidth]{checkout_assistant_annotated.png}
+\includegraphics[width=0.66\textwidth]{checkout_assistant_annotated.png}
 \caption{Checkout Assistant after an I-Oxypico treatment for a Machine/Luxe Therapy Seeker:
-\ding{172}~treatment and persona input; \ding{173}~recommended product, price and evidence badge
-(confirmed for all Machine/Luxe treatments); \ding{174}~trial size suggested because this persona rarely
-buys the product; \ding{175}~Lift, Confidence and Zhang's Metric in plain words; \ding{176}~a
-persona-aware talking point.}
+(1)~treatment and persona input; (2)~recommended product, price and evidence (confirmed for all
+Machine/Luxe treatments); (3)~trial size suggested because this persona rarely buys the product;
+(4)~Lift, Confidence and Zhang's Metric in plain words; (5)~a persona-aware talking point.}
 \label{fig:app}
 \end{figure}
 
