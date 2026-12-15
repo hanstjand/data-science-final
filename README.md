@@ -6,24 +6,28 @@ Data Science semester project: POS data cleaning, FP-Growth association rules, R
 
 | Path | Content |
 |---|---|
-| `01_phase1_cleaning_eda.ipynb` | Phase 1 – artifact removal, key normalization & join, FOC/package handling, sessionized baskets, EDA, baseline attachment rate |
-| `02_phase2_rules_segmentation.ipynb` | Phase 2 – FP-Growth rules (Service → Retail, Service → Service), RFM value tiers, KMeans behavioral personas |
-| `03_phase3_validation_simulation.ipynb` | Phase 3 – 80/20 chronological holdout validation, quarterly revenue simulation |
-| `app.py` | Streamlit Front-Desk Checkout Assistant |
+| `01_phase1_cleaning_eda.ipynb` | Phase 1: artifact removal, key normalization & join (retail product list, service list cross-check), FOC/package handling, sessionized baskets, EDA, baseline attachment rate |
+| `02_phase2_rules_segmentation.ipynb` | Phase 2: FP-Growth rules (Service → Retail, Service → Service, treatment category → Retail) with an Apriori benchmark, RFM value tiers (and why raw-RFM KMeans fails), KMeans behavioral personas, trial-size lookup |
+| `03_phase3_validation_simulation.ipynb` | Phase 3: 80/20 chronological holdout validation of treatment- and category-level rules (test Lift + one-sided Fisher exact test), quarterly revenue simulation (Scenario A: treatment rules, Scenario B: confirmed category rules) |
+| `app.py` | Streamlit Front-Desk Checkout Assistant (treatment pairings → category pairings → persona favourites, persona-aware ranking, ✅ only for statistically confirmed pairings, trial sizes for price-sensitive personas) |
 | `artifacts/` | Aggregated, PII-free outputs used by the app (rules, personas, validation, ROI) |
 | `report/` | Executive report and figures |
 | `requirements.txt` | Python dependencies |
 
 ## How to reproduce
 
-1. Put the raw POS exports in `Salon_/` (they are **not** part of the repository; see the data privacy note below).
-2. Install the dependencies (Python 3.12):
+1. Put the raw POS exports in a `Salon_/` folder at the repository root (they are **not** part of the repository; see the data privacy note below). The notebooks expect:
+   ```
+   Salon_/Sale Ticket Detail.anonymized.csv
+   Salon_/Retail Product List.csv
+   ```
+2. Install the dependencies. Use **Python 3.12**: the pinned versions (e.g. `numpy==1.26.4`) do not install on newer Python versions.
    ```bash
    python -m venv .venv
    source .venv/bin/activate        # Windows: .venv\Scripts\activate
    pip install -r requirements.txt
    ```
-3. Run the notebooks **in order** (each one reads the outputs of the previous one):
+3. Run the notebooks **in order** (each one reads the outputs of the previous one). Make sure Jupyter uses the kernel from this virtual environment, not a system-wide Python:
    ```bash
    jupyter nbconvert --to notebook --execute --inplace 01_phase1_cleaning_eda.ipynb
    jupyter nbconvert --to notebook --execute --inplace 02_phase2_rules_segmentation.ipynb

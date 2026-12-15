@@ -12,5 +12,6 @@ __pycache__/
 .ipynb_checkpoints/
 .streamlit/secrets.toml
 
-# Course brief (not part of the submission)
+# Course brief and requirement documents (not part of the submission)
 fp.docx
+requirements/
