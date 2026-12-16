@@ -1,11 +1,21 @@
 % Executive Report: Service-to-Retail Cross-Sell & Client Segmentation
-% Compile with pdflatex (twice) from the report/ folder; figures are read from figures/.
+% Compile with pdflatex (twice) or tectonic from the report/ folder; figures are read from figures/.
 \documentclass[10pt,a4paper]{article}
 
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+\fi
 \usepackage{newtxtext,newtxmath}
-\usepackage[scaled=0.92]{helvet}
+% Times body, Helvetica-style headings. helvet only works under pdfLaTeX;
+% XeTeX/LuaTeX (e.g. Tectonic) use the OpenType TeX Gyre Heros instead.
+\iftutex
+  \setsansfont{texgyreheros}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic, Scale=0.92]
+\else
+  \usepackage[scaled=0.92]{helvet}
+\fi
 \usepackage[a4paper,margin=2cm,top=1.7cm,bottom=2cm]{geometry}
 \usepackage{microtype}
 \usepackage{graphicx}
@@ -56,8 +66,7 @@
   {\sffamily\bfseries\LARGE Service-to-Retail Cross-Sell and Client Segmentation}\\[3pt]
   {\sffamily\large Executive Report \textperiodcentered{} Beauty Salon POS Analysis}\\[6pt]
   {\small Felix Anthony (M11415812) \quad\textperiodcentered\quad Hans Tjandra (M11415814) \quad\textperiodcentered\quad Gregorius Kevin Gorat (M11415817)\\[1pt]
-  Rubens Juristanto (M11502804) \quad\textperiodcentered\quad Abraham Imanuel (M11415810)}\\[3pt]
-  {\small POS data from 6 Jan 2021 to 15 Nov 2025 \quad\textperiodcentered\quad Clients identified by anonymized codes only}
+  Rubens Juristanto (M11502804) \quad\textperiodcentered\quad Abraham Imanuel (M11415810)}
 \end{center}
 \vspace{-2pt}
 
@@ -138,7 +147,7 @@ Tone SPF30 and Smooth Balancing Tonic, with a trial-size version for price-sensi
 on two products confirmed for the whole category. A Facial Home-Care Duo (Classic Wellness Facial with
 Deep Cleansing Cleanser, Lift 4.4) looks promising but has too few recent visits to test, so it should
 run as a one-quarter trial. The existing Skin Tag Removal package already includes the Biovegetal Mask
-in every sale, which shows that this kind of bundle works at the salon.
+in every sale, so the salon already knows how to run one.
 \item \lead{Win back the At-Risk Regulars first.} These 89 clients had a median of 8 visits and
 generated 17\% of modelled revenue (\RM307k), yet their median last visit was about 2.9 years before
 the end of the data. Almost half of them (45) are Prepaid Slimming Package Regulars, so a package
@@ -257,7 +266,7 @@ from $-1$ to $+1$ and corrects for how common both items are. All three measure 
 more often than any pair in Table~\ref{tab:rules}. Their Lift, however, is 0.84 and Zhang's Metric is
 negative, so they occur together less often than chance would predict; both are simply popular.
 Ranking by Lift, Zhang's Metric and Confidence rather than by raw counts keeps pairs like this off the
-recommendation list. The genuine product pairings are modest, with confidence of 2--11\% outside the
+recommendation list. The real product pairings are modest, with confidence of 2--11\% outside the
 Skin Tag package, and they rest on small samples. That is why we tested them on later data.
 
 \subsection{Do the pairings hold on recent visits?}
@@ -389,7 +398,7 @@ starting point and pick whichever one fits the client in front of them.
 The Streamlit Checkout Assistant puts the validated rules in front of the receptionist at payment
 (Figure~\ref{fig:app}). The page has two inputs and one list. The receptionist first selects the
 completed treatments, which are listed with the paired ones first. A treatment with no pairing of its own
-uses its category's pairings, and one with neither gets persona favourites or best-sellers, labelled as
+uses its category's pairings, and one with neither gets persona favorites or best-sellers, labeled as
 having no proven pairing.
 Choosing the client's persona is optional. When it is set, the ranking, pitch and talking point adapt,
 and price-sensitive personas see the trial size first. The receptionist then offers the top suggestion,
@@ -419,7 +428,7 @@ product ($p = 0.019$, $q = 0.03$), is an upgrade for clients who already own an 
 
 The Facial Home-Care Duo pairs Classic Wellness Facial with Deep Cleansing Cleanser (\RM180, or \RM46
 for 30ml). Its Lift of 4.4 is encouraging, but the pattern is too recent to validate, so it should run as
-a clearly labelled one-quarter test. Two service add-ons are also worth a look: OXY-PICO with Essential
+a clearly labeled one-quarter test. Two service add-ons are also worth a look: OXY-PICO with Essential
 Post Care (77\% co-occurrence, confirmed on recent visits) and HIFU with Classic Wellness Facial (58\%).
 
 \subsection{Retention and win-back campaigns}
@@ -475,8 +484,8 @@ every quarter. Some structure in the data is inferred rather than recorded. Trea
 from item names (98\% agreement with the Service List where its section is specific), and redemptions
 are inferred from the Prepaid and Package Item flags and each client's package purchases. Separate POS
 codes for redemptions and free promotions would remove that guesswork. Finally, the 10--15\% uptake is
-an assumption. A checkout trial that records offers, purchases and declines will replace it with a
-measured conversion rate, show how much overlapping treatments matter and let the win-back offers be
-judged against their cost.
+an assumption. A checkout trial that logs every offer and its outcome would give us a real conversion
+rate to put in its place, and the same log would show whether the win-back offers earn back what they
+cost.
 
 \end{document}
